@@ -34,7 +34,6 @@ class MensagemContato(models.Model):
     def __str__(self):
         return f"{self.nome} - {self.get_tipo_display()}"
 
-
 class Empresa(models.Model):
     # Relação com o Usuário e Contato
     donos = models.ManyToManyField(
@@ -271,6 +270,25 @@ class Funcionario(models.Model):
     def __str__(self):
         return f"{self.usuario.get_full_name()} - {self.empresa.nome_empresa}"
 
+class PerfilUsuario(models.Model):
+    usuario = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name='perfil_usuario',
+    )
+    foto = models.ImageField(
+        upload_to='perfis/%Y/%m/',
+        blank=True,
+        null=True,
+        verbose_name='Foto de perfil',
+    )
+    class Meta:
+        verbose_name = 'Perfil de usuário'
+        verbose_name_plural = 'Perfis de usuário'
+
+    def __str__(self):
+        return self.usuario.get_full_name() or self.usuario.username
+
 class Conversa(models.Model):
     """Uma conversa da aba "Conversas": o chat com o Pedro ou um grupo da empresa."""
 
@@ -315,7 +333,6 @@ class Conversa(models.Model):
     def __str__(self):
         return self.nome
 
-
 class Mensagem(models.Model):
     conversa = models.ForeignKey(
         Conversa,
@@ -352,8 +369,7 @@ class Mensagem(models.Model):
 
     def __str__(self):
         return f"{self.conversa} · {self.texto[:30] or self.anexo_nome}"
-    
-    
+      
 class Documento(models.Model):
     PILARES = [
         ('E', 'Ambiental (E)'),

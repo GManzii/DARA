@@ -1878,6 +1878,31 @@ h1.user-name, h2.company-name, h3 {
     height: 32px;
 }
 
+/* Avatar clicável e foto de perfil */
+.avatar-form { margin: 0; }
+
+.avatar-editavel {
+    overflow: hidden;
+    cursor: pointer;
+    transition: box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.avatar-editavel img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.avatar-editavel:hover,
+.avatar-editavel:focus-within {
+    box-shadow: 0 0 0 3px rgba(196, 91, 42, 0.45);
+}
+
+.avatar-editavel:active {
+    transform: scale(0.97);
+}
+
 .user-role {
     font-weight: 600;
     color: #4f4d46;

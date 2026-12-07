@@ -2,7 +2,9 @@ from django import forms
 from .models import Empresa, MensagemContato
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import AuthenticationForm
-from .models import Empresa, Funcionario, Documento 
+from .models import Empresa, Funcionario, Documento,  MensagemContato, PerfilUsuario 
+
+#Fale conosco
 class ContatoForm(forms.ModelForm):
     class Meta:
         model = MensagemContato
@@ -14,7 +16,7 @@ class ContatoForm(forms.ModelForm):
             'mensagem': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Escreva sua mensagem...'}),
         }
 
-# 3. Questionário do cadastro da empresa (dono)
+# Questionário do cadastro da empresa (dono)
 class EmpresaForm(forms.ModelForm):
     class Meta:
         model = Empresa
@@ -26,7 +28,7 @@ class EmpresaForm(forms.ModelForm):
             'cidade_estado'
         ]
 
-# 4. Form do Questionário ESG 
+# Form do Questionário ESG 
 class QuestionarioESGForm(forms.ModelForm):
     class Meta:
         model = Empresa
@@ -57,7 +59,8 @@ class QuestionarioESGForm(forms.ModelForm):
             'esg_24_selo_certificacao_local',
             'esg_25_energia_solar',
         ]
-#form do dono
+
+# form do dono
 class UsuarioDonoForm(forms.ModelForm):
     nome_completo = forms.CharField(
         max_length=150,
@@ -102,7 +105,7 @@ class UsuarioDonoForm(forms.ModelForm):
             raise forms.ValidationError("As senhas não coincidem.")
         return cleaned_data
 
-#form do funcionario
+# form do funcionario
 class UsuarioFuncionarioForm(forms.ModelForm):
     nome_completo = forms.CharField(
         max_length=150,
@@ -174,7 +177,7 @@ class UsuarioFuncionarioForm(forms.ModelForm):
 
         return cleaned_data
 
-# 5. Login com conta existente (o username é o e-mail)
+# Login com conta existente (o username é o e-mail)
 class EntrarForm(AuthenticationForm):
     username = forms.EmailField(
         label="E-mail",
@@ -186,8 +189,7 @@ class EntrarForm(AuthenticationForm):
         widget=forms.PasswordInput(attrs={'placeholder': 'Sua senha'})
     )
 
-
-# 5. Criação de chat em grupo (feita pelo gerente)
+# Criação de chat em grupo (feita pelo gerente)
 class NovaConversaForm(forms.Form):
     nome = forms.CharField(
         label="Nome do chat",
@@ -213,6 +215,7 @@ class NovaConversaForm(forms.Form):
         campo = self.fields['integrantes']
         campo.queryset = User.objects.filter(id__in=ids).order_by('first_name', 'username')
         campo.label_from_instance = lambda u: u.get_full_name() or u.username
+
 class DocumentoForm(forms.ModelForm):
     class Meta:
         model = Documento
@@ -235,6 +238,7 @@ class DocumentoForm(forms.ModelForm):
                 'placeholder': 'Descreva brevemente o objetivo, fornecedor ou meta ESG vinculada...'
             }),
         }
+
 class CadastroFuncionarioGestorForm(forms.Form):
     nome_completo = forms.CharField(
         max_length=150,
@@ -256,3 +260,14 @@ class CadastroFuncionarioGestorForm(forms.Form):
         if User.objects.filter(username=email).exists():
             raise forms.ValidationError("Este e-mail já está cadastrado na plataforma.")
         return email
+
+class FotoPerfilForm(forms.ModelForm):
+    class Meta:
+        model = PerfilUsuario
+        fields = ['foto']
+
+    def clean_foto(self):
+        foto = self.cleaned_data.get('foto')
+        if foto and foto.size > 5 * 1024 * 1024:
+            raise forms.ValidationError('A foto deve ter no máximo 5 MB.')
+        return foto

@@ -7,9 +7,17 @@
     
     <!-- LINHA 1: INFORMAÇÕES PESSOAIS E DA EMPRESA -->
     <section class="card card-user-profile">
-        <div class="avatar-circle">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-        </div>
+        <form method="post" enctype="multipart/form-data" class="avatar-form" title="Clique para trocar a foto">
+            {% csrf_token %}
+            <label class="avatar-circle avatar-editavel" for="foto-perfil">
+                {% if perfil_usuario.foto %}
+                    <img src="{{ perfil_usuario.foto.url }}" alt="Foto de {{ usuario.first_name|default:usuario.username }}">
+                {% else %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                {% endif %}
+                <input type="file" name="foto" id="foto-perfil" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="this.form.submit()">
+            </label>
+        </form>
         <div class="user-info">
             <span class="eyebrow">ÁREA DO COLABORADOR</span>
             <h1 class="user-name">{{ usuario.get_full_name|default:usuario.username }}</h1>

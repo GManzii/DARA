@@ -14,10 +14,11 @@ from .forms import (
     DocumentoForm,
     CadastroFuncionarioGestorForm,
     NovaConversaForm,
+    FotoPerfilForm,
 )
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from .models import Empresa, Funcionario, Conversa, Mensagem, Documento
+from .models import Empresa, Funcionario, Conversa, Mensagem, Documento, PerfilUsuario
 from django.db import transaction
 from django.http import JsonResponse, HttpResponse, FileResponse
 from django.contrib.auth.views import LoginView
@@ -421,7 +422,16 @@ def trocar_perfil(request):
 @login_required(login_url='entrar')
 def perfil(request):
     eh_funcionario = hasattr(request.user, 'perfil_funcionario') and request.user.perfil_funcionario is not None
+    perfil_usuario, _ = PerfilUsuario.objects.get_or_create(usuario=request.user)
 
+    if request.method == 'POST' and 'foto' in request.FILES:
+        foto_form = FotoPerfilForm(request.POST, request.FILES, instance=perfil_usuario)
+        if foto_form.is_valid():
+            foto_form.save()
+            messages.success(request, 'Foto de perfil atualizada!')
+        else:
+            messages.error(request, 'Não foi possível salvar a foto. Use uma imagem de até 5 MB.')
+        return redirect('perfil')
     # =======================================================================
     # PERFIL DO FUNCIONÁRIO (abre core/area_funcionario.html no botão Perfil)
     # =======================================================================
@@ -494,6 +504,7 @@ def perfil(request):
             'usuario': request.user,
             'funcionario': funcionario,
             'empresa': empresa,
+            'perfil_usuario' : perfil_usuario,
             'total_metas': total_metas,
             'metas_cumpridas': metas_cumpridas,
             'percentual_metas': percentual_metas,
@@ -595,6 +606,7 @@ def perfil(request):
     context = {
         'usuario': request.user,
         'empresa': empresa,
+        'perfil_usuario' : perfil_usuario,
         'aba_ativa': aba_ativa,
         'doc_form': doc_form,
         'documentos': documentos,
