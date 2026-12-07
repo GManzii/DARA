@@ -7,11 +7,14 @@ GEMINI_API_KEY (veja o arquivo .env.example na raiz do projeto).
 """
 
 import json
+import re
 import socket
 import urllib.error
 import urllib.request
 
 from django.conf import settings
+from django.utils.html import escape
+from django.utils.safestring import mark_safe
 
 
 class PedroIndisponivel(Exception):
@@ -156,3 +159,24 @@ def perguntar(historico, contexto):
             "Não consegui responder essa. Que tal perguntar de outro jeito?"
         )
     return texto
+
+
+# Item de lista: "- texto", "* texto", "• texto" ou "1. texto"
+_ITEM = re.compile(r'^(?:[-*•]|\d+[.)])\s+(.*)$')
+_NEGRITO = re.compile(r'\*\*(.+?)\*\*')
+_ITALICO = re.compile(r'(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?!\w)')
+
+
+def formatar_resposta(texto):
+    """Escapa e aplica **negrito**, *itálico* e listas (HTML seguro)."""
+    linhas = []
+    for linha in escape(str(texto or '')).splitlines():
+        linha = linha.strip()
+        if not linha:
+            continue
+        item = _ITEM.match(linha)
+        linhas.append('• ' + item.group(1) if item else linha)
+
+    html = '<br>'.join(linhas)
+    html = _NEGRITO.sub(r'<strong>\1</strong>', html)
+    return mark_safe(_ITALICO.sub(r'\1<em>\2</em>', html))

@@ -57,12 +57,27 @@
                         </a>
                     {% endif %}
                 {% endif %}
-                {% if m.obj.texto %}<span class="msg-texto">{{ m.obj.texto|linebreaksbr }}</span>{% endif %}
+                {% if m.obj.texto %}
+                    {% if m.html %}
+                        <span class="msg-texto">{{ m.html }}</span>
+                    {% else %}
+                        <span class="msg-texto">{{ m.obj.texto|linebreaksbr }}</span>
+                    {% endif %}
+                {% endif %}
                 <time>{{ m.hora }}</time>
             </div>
         </div>
         {% empty %}
-            {% if not eh_pedro %}<p class="chat-vazio">Nenhuma mensagem ainda. Comece a conversa!</p>{% endif %}
+            {% if eh_pedro %}
+                <div class="msg msg-outro">
+                    <img class="msg-avatar" src="{% static 'core/img/pedro.svg' %}" alt="Pedro">
+                    <div class="msg-balao">
+                        <span class="msg-texto">Olá{% if user.first_name %}, {{ user.first_name }}{% endif %}! Eu sou o <strong>Pedro</strong> 🌍 Pode me perguntar qualquer coisa sobre ESG, sustentabilidade no seu negócio ou sobre o DARA.</span>
+                    </div>
+                </div>
+            {% else %}
+                <p class="chat-vazio">Nenhuma mensagem ainda. Comece a conversa!</p>
+            {% endif %}
         {% endfor %}
     </section>
 
@@ -101,6 +116,18 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>
         </button>
     </form>
+    {% else %}
+    {# O Pedro só responde texto; anexos e áudio ficam para os grupos #}
+    <form method="post" class="chat-envio" id="form-chat-pedro">
+        {% csrf_token %}
+
+        <label class="visually-hidden" for="pedro-texto">Pergunte ao Pedro</label>
+        <input type="text" id="pedro-texto" name="texto" placeholder="Pergunte ao Pedro" maxlength="1000" autocomplete="off" required autofocus>
+
+        <button type="submit" class="icon-btn" id="btn-enviar-pedro" aria-label="Enviar pergunta ao Pedro">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>
+        </button>
+    </form>
     {% endif %}
 {% endblock %}
 
@@ -111,8 +138,17 @@
     var caixa = document.getElementById('mensagens');
     if (caixa) caixa.scrollTop = caixa.scrollHeight;
 
+    // Chat com o Pedro: só evita clique duplo (o resto é um POST normal)
+    var formPedro = document.getElementById('form-chat-pedro');
+    if (formPedro) {
+        formPedro.addEventListener('submit', function () {
+            var botao = formPedro.querySelector('button[type=submit]');
+            if (botao) botao.disabled = true;
+        });
+    }
+
     var form = document.getElementById('form-chat');
-    if (!form) return;   // chat com o Pedro não tem campo de envio
+    if (!form) return;
 
     var MAX = 10 * 1024 * 1024;   // 10 MB, o mesmo limite do servidor
     var texto = document.getElementById('texto');

@@ -3,11 +3,11 @@ from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from . import pedro
-from .models import Empresa, Funcionario
+from .models import Conversa, Empresa, Funcionario
 
 
 def resposta_gemini(texto):
@@ -128,3 +128,92 @@ class PedroTests(TestCase):
         self.assertRedirects(resposta, reverse("pedro_chat"), fetch_redirect_response=False)
         self.client.force_login(self.dono)
         self.assertContains(self.client.get(reverse("home")), "Como posso ajudar hoje?")
+
+
+@override_settings(GEMINI_API_KEY="chave-de-teste", GEMINI_MODEL="modelo-teste")
+class ConversaPedroTests(TestCase):
+    """O chat do Pedro dentro da aba "Conversas" (mensagens ficam no banco)."""
+
+    def setUp(self):
+        cache.clear()
+        self.dono = User.objects.create_user(
+            "dono2@teste.com", password="senha12345", first_name="Bia"
+        )
+        empresa = Empresa.objects.create(
+            nome_empresa="Bar do Zé", cidade_estado="Olinda - PE", segmento="bar",
+        )
+        empresa.donos.add(self.dono)
+        self.conversa = Conversa.objects.create(tipo=Conversa.TIPO_PEDRO, nome="Pedro")
+        self.conversa.participantes.add(self.dono)
+        self.client.force_login(self.dono)
+        self.url = reverse("conversa_detalhe", args=[self.conversa.pk])
+
+    def test_pagina_mostra_campo_de_envio(self):
+        self.assertContains(self.client.get(self.url), 'id="form-chat-pedro"')
+
+    @mock.patch("core.pedro.urllib.request.urlopen")
+    def test_pergunta_recebe_resposta_e_fica_no_historico(self, urlopen):
+        urlopen.return_value = resposta_gemini("Comece pelos **Pilares ESG**!")
+
+        resposta = self.client.post(self.url, {"texto": "Por onde começo?"})
+
+        self.assertRedirects(resposta, self.url)
+        mensagens = list(self.conversa.mensagens.all())
+        self.assertEqual([m.autor for m in mensagens], [self.dono, None])
+        self.assertEqual(mensagens[0].texto, "Por onde começo?")
+        self.assertEqual(mensagens[1].texto, "Comece pelos **Pilares ESG**!")
+        # A resposta aparece formatada (negrito), não com os asteriscos
+        self.assertContains(self.client.get(self.url), "<strong>Pilares ESG</strong>")
+
+    @mock.patch("core.pedro.urllib.request.urlopen")
+    def test_resposta_usa_o_historico_da_conversa(self, urlopen):
+        urlopen.return_value = resposta_gemini("Ok")
+        self.client.post(self.url, {"texto": "Primeira"})
+        self.client.post(self.url, {"texto": "Segunda"})
+
+        corpo = json.loads(urlopen.call_args[0][0].data)
+        enviado = [(c["role"], c["parts"][0]["text"]) for c in corpo["contents"]]
+        self.assertEqual(enviado, [
+            ("user", "Primeira"),
+            ("model", "Ok"),
+            ("user", "Segunda"),
+        ])
+
+    @mock.patch("core.pedro.urllib.request.urlopen")
+    def test_erro_do_pedro_aparece_e_nao_cria_resposta_falsa(self, urlopen):
+        import socket
+        urlopen.side_effect = socket.timeout("demorou")
+
+        resposta = self.client.post(self.url, {"texto": "Oi"}, follow=True)
+
+        self.assertContains(resposta, "sem conexão")
+        self.assertEqual(self.conversa.mensagens.count(), 1)  # só a pergunta
+
+    @mock.patch("core.pedro.urllib.request.urlopen")
+    def test_limite_de_perguntas(self, urlopen):
+        urlopen.return_value = resposta_gemini("Ok")
+        with mock.patch("core.views.PEDRO_LIMITE_PERGUNTAS", 1):
+            self.client.post(self.url, {"texto": "1"})
+            resposta = self.client.post(self.url, {"texto": "2"}, follow=True)
+
+        self.assertContains(resposta, "muitas perguntas")
+        # pergunta + resposta da primeira; a segunda não foi enviada
+        self.assertEqual(self.conversa.mensagens.count(), 2)
+
+    def test_nao_deixa_ver_conversa_de_outro_usuario(self):
+        outro = User.objects.create_user("outro@teste.com", password="senha12345")
+        self.client.force_login(outro)
+        self.assertEqual(self.client.post(self.url, {"texto": "Oi"}).status_code, 404)
+
+
+class FormatarRespostaTests(SimpleTestCase):
+    """Formatação da resposta do Pedro, usada na aba Conversas."""
+
+    def test_negrito_listas_e_escaping(self):
+        html = pedro.formatar_resposta(
+            "**Oi**\n- item 1\n- item 2\n<script>alert(1)</script>"
+        )
+        self.assertIn("<strong>Oi</strong>", html)
+        self.assertIn("• item 1<br>• item 2", html)
+        self.assertNotIn("<script>", html)
+        self.assertIn("&lt;script&gt;", html)

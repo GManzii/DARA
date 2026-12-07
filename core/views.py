@@ -645,7 +645,7 @@ def _eh_gerente(usuario):
 
 
 def _garantir_pedro(usuario):
-    """Todo usuário tem o seu chat com o Pedro (fica em branco por enquanto)."""
+    """Todo usuário tem o seu chat com o Pedro."""
     if not Conversa.objects.filter(
         tipo=Conversa.TIPO_PEDRO, participantes=usuario
     ).exists():
@@ -762,14 +762,54 @@ def _salvar_mensagem(request, conversa):
     Mensagem.objects.create(**dados)
 
 
+def _responder_pedro(request, conversa):
+    """Envia a pergunta para o Pedro e guarda a resposta na conversa."""
+    texto = request.POST.get('texto', '').strip()
+    if not texto:
+        return
+
+    if len(texto) > PEDRO_MAX_CARACTERES:
+        messages.error(
+            request,
+            f'Sua pergunta é muito longa (máximo de {PEDRO_MAX_CARACTERES} caracteres).',
+        )
+        return
+
+    if _limite_pedro_esgotado(request.user):
+        messages.error(request, PEDRO_MSG_LIMITE)
+        return
+
+    Mensagem.objects.create(conversa=conversa, autor=request.user, texto=texto)
+
+    # Histórico em ordem cronológica, como o Pedro espera
+    ultimas = list(
+        conversa.mensagens.exclude(texto='')
+        .order_by('-criada_em', '-id')[:PEDRO_MAX_HISTORICO]
+    )
+    historico = [
+        {'autor': 'usuario' if m.autor_id else 'pedro', 'texto': m.texto}
+        for m in reversed(ultimas)
+    ]
+
+    try:
+        resposta = pedro.perguntar(historico, pedro.montar_contexto(request.user))
+    except pedro.PedroIndisponivel as erro:
+        messages.error(request, str(erro))
+        return
+
+    # O campo texto tem limite de 1000 caracteres, como nas mensagens dos grupos
+    Mensagem.objects.create(conversa=conversa, autor=None, texto=resposta[:1000])
+
+
 @login_required(login_url='entrar')
 def conversa_detalhe(request, pk):
     conversa = get_object_or_404(request.user.conversas, pk=pk)
     eh_pedro = conversa.tipo == Conversa.TIPO_PEDRO
 
     if request.method == 'POST':
-        # O chat com o Pedro ainda não envia nada (será feito por outra pessoa)
-        if not eh_pedro:
+        if eh_pedro:
+            _responder_pedro(request, conversa)
+        else:
             _salvar_mensagem(request, conversa)
         return redirect('conversa_detalhe', pk=conversa.pk)
 
@@ -780,6 +820,8 @@ def conversa_detalhe(request, pk):
             'hora': timezone.localtime(m.criada_em).strftime('%H:%M'),
             # 3 cores de avatar, como no protótipo
             'cor': (m.autor_id or 0) % 3,
+            # Resposta do Pedro (autor vazio) já vem formatada; as de pessoas não
+            'html': None if m.autor_id else pedro.formatar_resposta(m.texto),
         }
         for m in conversa.mensagens.select_related('autor')
     ]
@@ -897,6 +939,20 @@ PEDRO_MAX_CARACTERES = 1000      # tamanho máximo de uma pergunta
 PEDRO_MAX_HISTORICO = 20         # mensagens guardadas na sessão / enviadas ao Gemini
 PEDRO_LIMITE_PERGUNTAS = 15      # perguntas por usuário...
 PEDRO_JANELA_SEGUNDOS = 5 * 60   # ...a cada 5 minutos
+PEDRO_MSG_LIMITE = (
+    'Você fez muitas perguntas seguidas. '
+    'Respire um pouco e tente de novo em alguns minutos. 🌱'
+)
+
+
+def _limite_pedro_esgotado(usuario):
+    """Conta mais uma pergunta e diz se o usuário passou do limite."""
+    chave_limite = f'pedro_limite_{usuario.pk}'
+    if cache.get(chave_limite, 0) >= PEDRO_LIMITE_PERGUNTAS:
+        return True
+    cache.add(chave_limite, 0, PEDRO_JANELA_SEGUNDOS)
+    cache.incr(chave_limite)
+    return False
 
 
 @login_required(login_url='entrar')
@@ -936,14 +992,8 @@ def pedro_perguntar(request):
         )
 
     # Limite simples de perguntas para não estourar a cota do Gemini
-    chave_limite = f'pedro_limite_{request.user.pk}'
-    if cache.get(chave_limite, 0) >= PEDRO_LIMITE_PERGUNTAS:
-        return JsonResponse(
-            {'erro': 'Você fez muitas perguntas seguidas. Respire um pouco e tente de novo em alguns minutos. 🌱'},
-            status=429,
-        )
-    cache.add(chave_limite, 0, PEDRO_JANELA_SEGUNDOS)
-    cache.incr(chave_limite)
+    if _limite_pedro_esgotado(request.user):
+        return JsonResponse({'erro': PEDRO_MSG_LIMITE}, status=429)
 
     historico = request.session.get('pedro_historico', [])
     agora = timezone.now().isoformat()
