@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#2f4228">
     <title>{% block title %}DARA{% endblock %} - DARA</title>
     <link rel="icon" href="{% static 'core/img/pedro_rosto.svg' %}">
-    <link rel="stylesheet" href="{% static 'core/css/style.css' %}?v=10">
+    <link rel="stylesheet" href="{% static 'core/css/style.css' %}?v=11">
 </head>
 <body>
 
@@ -69,15 +69,18 @@
     </div>
 
     <a href="{% url 'perfil' %}" class="drawer-user">
-        <span class="avatar-circle" style="width:52px;height:52px">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.8" stroke-linecap="round"
-                stroke-linejoin="round">
-                <circle cx="12" cy="8" r="4"/>
-                <path d="M4 21a8 8 0 0 1 16 0"/>
-            </svg>
+        <span class="avatar-circle avatar-foto" style="width:52px;height:52px">
+            {% if user.perfil_usuario.foto %}
+                <img src="{{ user.perfil_usuario.foto.url }}" alt="Foto de {{ user.get_full_name|default:user.username }}">
+            {% else %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.8" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4 21a8 8 0 0 1 16 0"/>
+                </svg>
+            {% endif %}
         </span>
-
         <span>
             <strong>{{ user.get_full_name|default:user.username }}</strong>
 
