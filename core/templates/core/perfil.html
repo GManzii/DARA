@@ -8,17 +8,25 @@
 
     <!-- 1. Card do Perfil do Utilizador -->
     <section class="card card-user-profile">
-        <form method="post" enctype="multipart/form-data" class="avatar-form" title="Clique para trocar a foto">
-            {% csrf_token %}
-            <label class="avatar-circle avatar-editavel" for="foto-perfil">
-                {% if perfil_usuario.foto %}
-                    <img src="{{ perfil_usuario.foto.url }}" alt="Foto de {{ usuario.first_name|default:usuario.username }}">
-                {% else %}
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-                {% endif %}
-                <input type="file" name="foto" id="foto-perfil" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="this.form.submit()">
-            </label>
-        </form>
+        <div class="avatar-coluna">
+            <form method="post" enctype="multipart/form-data" class="avatar-form" title="Clique para trocar a foto">
+                {% csrf_token %}
+                <label class="avatar-circle avatar-editavel" for="foto-perfil">
+                    {% if perfil_usuario.foto %}
+                        <img src="{{ perfil_usuario.foto.url }}" alt="Foto de {{ usuario.first_name|default:usuario.username }}">
+                    {% else %}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                    {% endif %}
+                    <input type="file" name="foto" id="foto-perfil" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="this.form.submit()">
+                </label>
+            </form>
+            {% if perfil_usuario.foto %}
+                <form method="post" class="foto-remover-form">
+                    {% csrf_token %}
+                    <button type="submit" name="remover_foto_perfil" value="1" class="btn-remover-foto" onclick="return confirm('Remover sua foto de perfil?')">Remover foto</button>
+                </form>
+            {% endif %}
+        </div>
         <div class="user-info">
             <span class="eyebrow">Seu perfil</span>
             <h1 class="user-name">{{ usuario.get_full_name|default:usuario.username }}</h1>
@@ -29,15 +37,38 @@
 
     <!-- 2. Card da Empresa -->
     <section class="card card-company">
-        <div class="company-info">
-            <span class="eyebrow">Sua empresa</span>
+        <div class="company-identidade">
             {% if empresa and empresa.nome_empresa %}
-                <h2 class="company-name">{{ empresa.nome_empresa }}</h2>
-                <p class="company-status">Em evolução sustentável</p>
-            {% else %}
-                <h2 class="company-name">Sem empresa vinculada</h2>
-                <p class="company-status">Preencha o questionário para cadastrar sua empresa.</p>
+                <div class="empresa-foto-coluna">
+                    <form method="post" enctype="multipart/form-data" class="empresa-form" title="Clique para trocar a foto da empresa">
+                        {% csrf_token %}
+                        <label class="empresa-foto empresa-editavel" for="logo-empresa">
+                            {% if empresa.logo %}
+                                <img src="{{ empresa.logo.url }}" alt="Foto de {{ empresa.nome_empresa }}">
+                            {% else %}
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 9h.01M15 9h.01M9 13h.01M15 13h.01M9 17h6"/></svg>
+                            {% endif %}
+                            <input type="file" name="logo" id="logo-empresa" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="this.form.submit()">
+                        </label>
+                    </form>
+                    {% if empresa.logo %}
+                        <form method="post" class="foto-remover-form">
+                            {% csrf_token %}
+                            <button type="submit" name="remover_logo" value="1" class="btn-remover-foto" onclick="return confirm('Remover a foto da empresa?')">Remover foto</button>
+                        </form>
+                    {% endif %}
+                </div>
             {% endif %}
+            <div class="company-info">
+                <span class="eyebrow">Sua empresa</span>
+                {% if empresa and empresa.nome_empresa %}
+                    <h2 class="company-name">{{ empresa.nome_empresa }}</h2>
+                    <p class="company-status">Em evolução sustentável</p>
+                {% else %}
+                    <h2 class="company-name">Sem empresa vinculada</h2>
+                    <p class="company-status">Preencha o questionário para cadastrar sua empresa.</p>
+                {% endif %}
+            </div>
         </div>
         <div class="badge-level">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>

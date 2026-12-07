@@ -86,6 +86,12 @@ class Empresa(models.Model):
         max_length=100,
         verbose_name="Cidade - Estado"
     )
+    logo = models.ImageField(
+        upload_to='empresas/%Y/%m/',
+        blank=True,
+        null=True,
+        verbose_name="Foto da empresa"
+    )
 
     # Dados da Empresa (Campos de Escolha)
     porte = models.CharField(

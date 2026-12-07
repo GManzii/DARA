@@ -15,6 +15,7 @@ from .forms import (
     CadastroFuncionarioGestorForm,
     NovaConversaForm,
     FotoPerfilForm,
+    FotoEmpresaForm,
 )
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -424,14 +425,59 @@ def perfil(request):
     eh_funcionario = hasattr(request.user, 'perfil_funcionario') and request.user.perfil_funcionario is not None
     perfil_usuario, _ = PerfilUsuario.objects.get_or_create(usuario=request.user)
 
+    # =======================================================================
+    # FOTO DO USUÁRIO (dono ou colaborador)
+    # =======================================================================
     if request.method == 'POST' and 'foto' in request.FILES:
+        # Guarda o nome antigo ANTES de validar: o form já troca o arquivo no instance
+        nome_antigo = perfil_usuario.foto.name if perfil_usuario.foto else None
         foto_form = FotoPerfilForm(request.POST, request.FILES, instance=perfil_usuario)
         if foto_form.is_valid():
             foto_form.save()
+            # Apaga do disco a foto substituída
+            if nome_antigo and nome_antigo != perfil_usuario.foto.name:
+                perfil_usuario.foto.storage.delete(nome_antigo)
             messages.success(request, 'Foto de perfil atualizada!')
         else:
             messages.error(request, 'Não foi possível salvar a foto. Use uma imagem de até 5 MB.')
         return redirect('perfil')
+
+    if request.method == 'POST' and 'remover_foto_perfil' in request.POST:
+        if perfil_usuario.foto:
+            perfil_usuario.foto.delete(save=True)
+            messages.success(request, 'Foto de perfil removida.')
+        return redirect('perfil')
+
+    # =======================================================================
+    # FOTO DA EMPRESA (somente dono: só ele aparece em user.empresas)
+    # =======================================================================
+    empresa_do_dono = request.user.empresas.first()
+
+    if request.method == 'POST' and 'logo' in request.FILES:
+        if not empresa_do_dono:
+            messages.error(request, 'Apenas o dono da empresa pode alterar a foto da empresa.')
+            return redirect('perfil')
+        # Guarda o nome antigo ANTES de validar: o form já troca o arquivo no instance
+        nome_antigo = empresa_do_dono.logo.name if empresa_do_dono.logo else None
+        logo_form = FotoEmpresaForm(request.POST, request.FILES, instance=empresa_do_dono)
+        if logo_form.is_valid():
+            logo_form.save()
+            # Apaga do disco a foto substituída
+            if nome_antigo and nome_antigo != empresa_do_dono.logo.name:
+                empresa_do_dono.logo.storage.delete(nome_antigo)
+            messages.success(request, 'Foto da empresa atualizada!')
+        else:
+            messages.error(request, 'Não foi possível salvar a foto da empresa. Use uma imagem de até 5 MB.')
+        return redirect('perfil')
+
+    if request.method == 'POST' and 'remover_logo' in request.POST:
+        if empresa_do_dono and empresa_do_dono.logo:
+            empresa_do_dono.logo.delete(save=True)
+            messages.success(request, 'Foto da empresa removida.')
+        else:
+            messages.error(request, 'Apenas o dono da empresa pode remover a foto da empresa.')
+        return redirect('perfil')
+
     # =======================================================================
     # PERFIL DO FUNCIONÁRIO (abre core/area_funcionario.html no botão Perfil)
     # =======================================================================
@@ -518,7 +564,7 @@ def perfil(request):
     # =======================================================================
     # PERFIL DO GESTOR (core/perfil.html)
     # =======================================================================
-    empresa = request.user.empresas.first()
+    empresa = empresa_do_dono
     aba_ativa = request.GET.get('aba', 'visao_geral')
 
     doc_form = DocumentoForm()

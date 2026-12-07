@@ -1,13 +1,18 @@
+import base64
 import json
+import os
+import shutil
+import tempfile
 from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from . import pedro
-from .models import Conversa, Empresa, Funcionario
+from .models import Conversa, Empresa, Funcionario, PerfilUsuario
 
 
 def resposta_gemini(texto):
@@ -217,3 +222,101 @@ class FormatarRespostaTests(SimpleTestCase):
         self.assertIn("• item 1<br>• item 2", html)
         self.assertNotIn("<script>", html)
         self.assertIn("&lt;script&gt;", html)
+
+
+# PNG 1x1 válido, para o Pillow aceitar como imagem
+PNG_1X1 = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8"
+    "z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)
+
+
+class FotosTests(TestCase):
+    """Foto de perfil (qualquer usuário) e foto da empresa (só o dono)."""
+
+    def setUp(self):
+        self.media = tempfile.mkdtemp()
+        self.override = override_settings(MEDIA_ROOT=self.media)
+        self.override.enable()
+
+        self.dono = User.objects.create_user("dono.foto@teste.com", password="senha12345")
+        self.empresa = Empresa.objects.create(
+            nome_empresa="Empresa Foto", cidade_estado="Recife - PE"
+        )
+        self.empresa.donos.add(self.dono)
+
+        self.colaborador = User.objects.create_user("colab.foto@teste.com", password="senha12345")
+        Funcionario.objects.create(usuario=self.colaborador, empresa=self.empresa)
+
+    def tearDown(self):
+        self.override.disable()
+        shutil.rmtree(self.media, ignore_errors=True)
+
+    def foto(self, nome="foto.png"):
+        return SimpleUploadedFile(nome, PNG_1X1, content_type="image/png")
+
+    def test_dono_envia_logo_da_empresa(self):
+        self.client.force_login(self.dono)
+        resposta = self.client.post(reverse("perfil"), {"logo": self.foto()})
+        self.assertEqual(resposta.status_code, 302)
+        self.empresa.refresh_from_db()
+        self.assertTrue(self.empresa.logo)
+        self.assertTrue(os.path.exists(self.empresa.logo.path))
+
+    def test_colaborador_nao_altera_logo_da_empresa(self):
+        self.client.force_login(self.colaborador)
+        resposta = self.client.post(reverse("perfil"), {"logo": self.foto()})
+        self.assertEqual(resposta.status_code, 302)
+        self.empresa.refresh_from_db()
+        self.assertFalse(self.empresa.logo)
+
+    def test_dono_remove_logo_da_empresa(self):
+        self.empresa.logo = self.foto()
+        self.empresa.save()
+        caminho = self.empresa.logo.path
+
+        self.client.force_login(self.dono)
+        resposta = self.client.post(reverse("perfil"), {"remover_logo": "1"})
+        self.assertEqual(resposta.status_code, 302)
+
+        self.empresa.refresh_from_db()
+        self.assertFalse(self.empresa.logo)
+        self.assertFalse(os.path.exists(caminho))
+
+    def test_usuario_remove_foto_de_perfil(self):
+        perfil = PerfilUsuario.objects.create(usuario=self.colaborador, foto=self.foto())
+        caminho = perfil.foto.path
+
+        self.client.force_login(self.colaborador)
+        resposta = self.client.post(reverse("perfil"), {"remover_foto_perfil": "1"})
+        self.assertEqual(resposta.status_code, 302)
+
+        perfil.refresh_from_db()
+        self.assertFalse(perfil.foto)
+        self.assertFalse(os.path.exists(caminho))
+
+    def test_colaborador_ve_logo_sem_poder_alterar(self):
+        self.empresa.logo = self.foto()
+        self.empresa.save()
+
+        self.client.force_login(self.colaborador)
+        resposta = self.client.get(reverse("perfil"))
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, "empresa-foto")
+        self.assertContains(resposta, self.empresa.logo.url)
+        self.assertNotContains(resposta, "logo-empresa")
+
+    def test_trocar_foto_apaga_arquivo_antigo(self):
+        self.client.force_login(self.dono)
+        self.client.post(reverse("perfil"), {"foto": self.foto("a.png")})
+
+        perfil = PerfilUsuario.objects.get(usuario=self.dono)
+        antigo = perfil.foto.path
+
+        self.client.post(reverse("perfil"), {"foto": self.foto("b.png")})
+
+        perfil.refresh_from_db()
+        self.assertNotEqual(perfil.foto.path, antigo)
+        self.assertFalse(os.path.exists(antigo))
+

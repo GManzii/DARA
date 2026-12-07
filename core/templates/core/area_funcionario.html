@@ -7,17 +7,25 @@
     
     <!-- LINHA 1: INFORMAÇÕES PESSOAIS E DA EMPRESA -->
     <section class="card card-user-profile">
-        <form method="post" enctype="multipart/form-data" class="avatar-form" title="Clique para trocar a foto">
-            {% csrf_token %}
-            <label class="avatar-circle avatar-editavel" for="foto-perfil">
-                {% if perfil_usuario.foto %}
-                    <img src="{{ perfil_usuario.foto.url }}" alt="Foto de {{ usuario.first_name|default:usuario.username }}">
-                {% else %}
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-                {% endif %}
-                <input type="file" name="foto" id="foto-perfil" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="this.form.submit()">
-            </label>
-        </form>
+        <div class="avatar-coluna">
+            <form method="post" enctype="multipart/form-data" class="avatar-form" title="Clique para trocar a foto">
+                {% csrf_token %}
+                <label class="avatar-circle avatar-editavel" for="foto-perfil">
+                    {% if perfil_usuario.foto %}
+                        <img src="{{ perfil_usuario.foto.url }}" alt="Foto de {{ usuario.first_name|default:usuario.username }}">
+                    {% else %}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                    {% endif %}
+                    <input type="file" name="foto" id="foto-perfil" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="this.form.submit()">
+                </label>
+            </form>
+            {% if perfil_usuario.foto %}
+                <form method="post" class="foto-remover-form">
+                    {% csrf_token %}
+                    <button type="submit" name="remover_foto_perfil" value="1" class="btn-remover-foto" onclick="return confirm('Remover sua foto de perfil?')">Remover foto</button>
+                </form>
+            {% endif %}
+        </div>
         <div class="user-info">
             <span class="eyebrow">ÁREA DO COLABORADOR</span>
             <h1 class="user-name">{{ usuario.get_full_name|default:usuario.username }}</h1>
@@ -27,15 +35,28 @@
     </section>
 
     <section class="card card-company">
-        <div class="company-info">
-            <span class="eyebrow">SUA EMPRESA</span>
+        <div class="company-identidade">
             {% if empresa %}
-                <h2 class="company-name">{{ empresa.nome_empresa }}</h2>
-                <p class="company-details">{{ empresa.segmento|default:"Outros do ramo alimentício" }} - {{ empresa.cidade_estado|default:"Recife - PE" }}</p>
-                <div class="badge-status">Equipe Ativa</div>
-            {% else %}
-                <h2 class="company-name">Sem empresa vinculada</h2>
+                <div class="empresa-foto-coluna">
+                    <span class="empresa-foto">
+                        {% if empresa.logo %}
+                            <img src="{{ empresa.logo.url }}" alt="Foto de {{ empresa.nome_empresa }}">
+                        {% else %}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 9h.01M15 9h.01M9 13h.01M15 13h.01M9 17h6"/></svg>
+                        {% endif %}
+                    </span>
+                </div>
             {% endif %}
+            <div class="company-info">
+                <span class="eyebrow">SUA EMPRESA</span>
+                {% if empresa %}
+                    <h2 class="company-name">{{ empresa.nome_empresa }}</h2>
+                    <p class="company-details">{{ empresa.segmento|default:"Outros do ramo alimentício" }} - {{ empresa.cidade_estado|default:"Recife - PE" }}</p>
+                    <div class="badge-status">Equipe Ativa</div>
+                {% else %}
+                    <h2 class="company-name">Sem empresa vinculada</h2>
+                {% endif %}
+            </div>
         </div>
     </section>
 

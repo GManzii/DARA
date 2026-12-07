@@ -271,3 +271,15 @@ class FotoPerfilForm(forms.ModelForm):
         if foto and foto.size > 5 * 1024 * 1024:
             raise forms.ValidationError('A foto deve ter no máximo 5 MB.')
         return foto
+
+
+class FotoEmpresaForm(forms.ModelForm):
+    class Meta:
+        model = Empresa
+        fields = ['logo']
+
+    def clean_logo(self):
+        logo = self.cleaned_data.get('logo')
+        if logo and logo.size > 5 * 1024 * 1024:
+            raise forms.ValidationError('A foto da empresa deve ter no máximo 5 MB.')
+        return logo

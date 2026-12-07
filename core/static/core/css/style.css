@@ -1919,6 +1919,85 @@ h1.user-name, h2.company-name, h3 {
     box-shadow: 0 0 0 3px rgba(196, 91, 42, 0.45);
 }
 
+/* Coluna do avatar + botão remover */
+.avatar-coluna {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+}
+
+.foto-remover-form { margin: 0; }
+
+.btn-remover-foto {
+    background: none;
+    border: 0;
+    padding: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #c45b2a;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.btn-remover-foto:hover { color: #9a4118; }
+
+/* Foto da empresa (quadrado arredondado) */
+.company-identidade {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.empresa-foto-coluna {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+}
+
+.empresa-form { margin: 0; }
+
+.empresa-foto {
+    width: 64px;
+    height: 64px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #f8f5ec;
+    border: 1px solid #e5dec9;
+    color: #c45b2a;
+}
+
+.empresa-foto svg { width: 32px; height: 32px; }
+
+.empresa-foto img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.empresa-editavel {
+    cursor: pointer;
+    transition: box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.empresa-editavel:hover,
+.empresa-editavel:focus-within {
+    box-shadow: 0 0 0 3px rgba(196, 91, 42, 0.45);
+}
+
+.empresa-editavel:active {
+    transform: scale(0.97);
+}
+
 .user-role {
     font-weight: 600;
     color: #4f4d46;
