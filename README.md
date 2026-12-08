@@ -26,13 +26,13 @@ O DARA é um site e aplicativo que facilita a implementação de práticas ESG (
 ```
  
 2. Crie e ative um ambiente virtual:
-```bash
-   py -m venv venv
- 
+```bash 
    # Linux / macOS
+   python3 -m venv venv
    source venv/bin/activate
  
    # Windows
+   py -m venv venv
    venv\Scripts\activate
 ```
  
@@ -43,16 +43,30 @@ O DARA é um site e aplicativo que facilita a implementação de práticas ESG (
  
 4. Crie o banco de dados:
 ```bash
+
+   # Linux / macOS
+   python3 manage.py migrate
+
+   # Windows
    py manage.py migrate
 ```
  
 5. Crie um usuário administrador (necessário para ver as mensagens enviadas pelo "Fale conosco"):
 ```bash
+
+   # Linux / macOS
+   python3 manage.py createsuperuser
+
+   # Windows
    py manage.py createsuperuser
 ```
  
 6. Inicie o servidor:
 ```bash
+   # Linux / macOS
+   python3 manage.py runserver
+
+   # Windows
    py manage.py runserver
 ```
  
