@@ -169,6 +169,15 @@
     font-size: 1.35rem;
     font-weight: 600;
     flex-shrink: 0;
+    overflow: hidden;
+}
+
+.post-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
 }
 
 .avatar-verde {
@@ -258,6 +267,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
     font-size: 0.8rem;
     margin-top: auto;
 }
@@ -269,7 +280,7 @@
 
 .post-icones {
     display: flex;
-    gap: 14px;
+    gap: 10px;
     align-items: center;
 }
 
@@ -280,6 +291,172 @@
     color: #5D1D24;
     font-weight: 700;
     cursor: pointer;
+}
+
+/* Botões clicáveis de curtir e comentar */
+.btn-interacao-post {
+    background-color: rgba(255, 255, 255, 0.48);
+    border: 1px solid rgba(45, 62, 36, 0.15);
+    color: #5D1D24;
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background-color 0.2s, border-color 0.2s, transform 0.12s;
+}
+
+.btn-interacao-post:hover {
+    background-color: rgba(255, 255, 255, 0.78);
+    transform: translateY(-1px);
+}
+
+.btn-interacao-post.curtido {
+    background-color: #F5D6D2;
+    border-color: #B85B33;
+    color: #5D1D24;
+}
+
+/* =====================================
+   ÁREA DE COMENTÁRIOS DO POST
+===================================== */
+.post-comentarios-box {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(45, 62, 36, 0.18);
+}
+
+.comentarios-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.comentario-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    background-color: rgba(251, 246, 232, 0.78);
+    border: 1px solid rgba(45, 62, 36, 0.12);
+    padding: 9px 11px;
+    border-radius: 14px;
+    font-size: 0.86rem;
+    color: #2D3E24;
+}
+
+.comentario-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background-color: #424C2E;
+    color: #F6F4E8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.comentario-corpo {
+    flex: 1;
+    min-width: 0;
+}
+
+.comentario-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 2px;
+}
+
+.comentario-autor {
+    font-weight: 700;
+    font-size: 0.82rem;
+    color: #2D3E24;
+}
+
+.comentario-data {
+    font-size: 0.72rem;
+    color: #4A5238;
+}
+
+.comentario-texto {
+    margin: 0;
+    color: #2D3E24;
+    line-height: 1.38;
+    word-break: break-word;
+}
+
+.btn-excluir-comentario {
+    background: none;
+    border: none;
+    color: #5D1D24;
+    opacity: 0.65;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0 4px;
+    margin-left: 4px;
+    transition: opacity 0.15s;
+}
+
+.btn-excluir-comentario:hover {
+    opacity: 1;
+}
+
+.form-novo-comentario {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.input-novo-comentario {
+    flex: 1;
+    min-width: 0;
+    border-radius: 20px;
+    border: 1px solid #C8BFA4;
+    background-color: #FBF6E8;
+    color: #2D3E24;
+    font-family: inherit;
+    padding: 8px 14px;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.input-novo-comentario::placeholder {
+    color: #6E745E;
+}
+
+.input-novo-comentario:focus {
+    border-color: #B85B33;
+    background-color: #FFFFFF;
+}
+
+.btn-enviar-comentario {
+    border-radius: 20px;
+    border: none;
+    padding: 8px 16px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    background-color: #B85B33;
+    color: #FFFFFF;
+    flex-shrink: 0;
+    transition: background-color 0.2s;
+}
+
+.btn-enviar-comentario:hover {
+    background-color: #9E4B27;
 }
 
 .empty-state-dara {
