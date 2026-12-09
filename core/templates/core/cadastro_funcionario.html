@@ -29,8 +29,27 @@
 
             {% include "core/_campo.html" with campo=form.nome_completo %}
             {% include "core/_campo.html" with campo=form.email rotulo="E-mail" %}
-            {% include "core/_campo.html" with campo=form.senha %}
-            {% include "core/_campo.html" with campo=form.confirmar_senha %}
+            <div class="field">
+                <label for="{{ form.senha.id_for_label }}">{{ form.senha.label }}</label>
+                <div class="password-wrap">
+                    {{ form.senha }}
+                    <button type="button" class="password-toggle" aria-label="Mostrar senha" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+                {{ form.senha.errors }}
+            </div>
+
+            <div class="field">
+                <label for="{{ form.confirmar_senha.id_for_label }}">{{ form.confirmar_senha.label }}</label>
+                <div class="password-wrap">
+                    {{ form.confirmar_senha }}
+                    <button type="button" class="password-toggle" aria-label="Mostrar senha" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+                {{ form.confirmar_senha.errors }}
+            </div>
 
             <div class="field">
                 <label for="{{ form.codigo_convite.id_for_label }}">{{ form.codigo_convite.label }}</label>
@@ -47,4 +66,17 @@
     </section>
 
     <p class="form-footer">Já tem conta? <a href="{% url 'entrar' %}">Entrar</a></p>
+{% endblock %}
+{% block scripts %}
+<script>
+    document.querySelectorAll('.password-toggle').forEach(function (botao) {
+        var campo = botao.parentElement.querySelector('input');
+        botao.addEventListener('click', function () {
+            var mostrar = campo.type === 'password';
+            campo.type = mostrar ? 'text' : 'password';
+            botao.setAttribute('aria-pressed', mostrar);
+            botao.setAttribute('aria-label', mostrar ? 'Esconder senha' : 'Mostrar senha');
+        });
+    });
+</script>
 {% endblock %}
