@@ -88,7 +88,9 @@ class PedroTests(TestCase):
         instrucoes = json.loads(urlopen.call_args[0][0].data)["systemInstruction"]["parts"][0]["text"]
         self.assertIn("colaborador(a)", instrucoes)
 
-        self.assertContains(self.client.get(reverse("area_funcionario")), "Como posso ajudar hoje?")
+        pagina = self.client.get(reverse("area_funcionario"), follow=True)
+        self.assertRedirects(pagina, reverse("perfil"))
+        self.assertContains(pagina, "Como posso ajudar hoje?")
 
     def test_pergunta_vazia_ou_longa(self):
         self.client.force_login(self.dono)
