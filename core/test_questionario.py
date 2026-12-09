@@ -1,7 +1,6 @@
 from django.test import TestCase
 from django.contrib.auth.models import User
 from django.urls import reverse
-from unittest import expectedFailure
 
 from core.models import Empresa
 
@@ -44,7 +43,6 @@ class QuestionarioESGTest(TestCase):
             self.client.session
         )
 
-    @expectedFailure #o questionario ainda não salva as respostas entre sessões
     def test_questionario_salva_respostas(self):
         # Submit two completed ESG actions
         response = self.client.post(

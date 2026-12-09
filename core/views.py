@@ -83,17 +83,18 @@ def area_dono(request):
             nome_completo = user_form.cleaned_data['nome_completo']
             telefone = user_form.cleaned_data['telefone']
 
-            user = User.objects.create_user(
-                username=email,
-                email=email,
-                password=senha,
-                first_name=nome_completo
-            )
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    username=email,
+                    email=email,
+                    password=senha,
+                    first_name=nome_completo
+                )
 
-            empresa = empresa_form.save(commit=False)
-            empresa.telefone = telefone
-            empresa.save()
-            empresa.donos.add(user)
+                empresa = empresa_form.save(commit=False)
+                empresa.telefone = telefone
+                empresa.save()
+                empresa.donos.add(user)
 
             login(request, user)
 
@@ -199,7 +200,8 @@ def area_funcionario(request):
 
 
 def about(request):
-    exibir_pilares = request.session.get('questionario_preenchido', False)
+    empresa = _empresa_do_usuario(request.user) if request.user.is_authenticated else None
+    exibir_pilares = empresa is not None and empresa.questionario_respondido
     return render(request, "core/about.html", {'exibir_pilares': exibir_pilares})
 
 
