@@ -362,7 +362,7 @@ a {
 
 .pilares-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 25px;
 }
 
@@ -760,6 +760,19 @@ a {
 ===================================== */
 
 @media (max-width: 900px) {
+    .landing-header {
+        height: auto;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 16px 24px;
+        padding-block: 16px;
+    }
+    .landing-nav, .header-buttons {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px 20px;
+    }
+    .pilar-card { padding-inline: 20px; overflow-wrap: anywhere; }
     .funcionamento-container { grid-template-columns: 1fr; gap: 55px; }
     .funcionamento-titulo { position: static; }
     .cta-container { grid-template-columns: 1fr; text-align: center; }
@@ -768,6 +781,22 @@ a {
 }
 
 @media (max-width: 600px) {
+    .landing-header { flex-direction: column; }
+    .header-buttons { gap: 10px; }
+    .header-buttons a { padding-inline: 20px; }
+    .hero {
+        min-height: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 24px;
+        padding-block: 56px;
+    }
+    .hero h1 { font-size: clamp(34px, 8vw, 42px); }
+    .hero-buttons { flex-wrap: wrap; }
+    .hero-image { flex: none; }
+    .mascote-pedro { max-width: 240px; }
+    .sobre-container, .pilares-grid { grid-template-columns: minmax(0, 1fr); }
+    .sobre-container { gap: 32px; }
     .funcionamento-section, .comunidade-section, .cta-section { padding: 70px 7%; }
     .etapa { grid-template-columns: 65px 1fr; gap: 15px; }
     .etapa-numero { font-size: 28px; }
