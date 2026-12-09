@@ -35,4 +35,5 @@ urlpatterns = [
     path('pedro/', views.pedro_chat, name='pedro_chat'),
     path('pedro/perguntar/', views.pedro_perguntar, name='pedro_perguntar'),
     path('pedro/limpar/', views.pedro_limpar, name='pedro_limpar'),
+    path('perfil/rentabilidade-dados/', views.dados_rentabilidade_json, name='dados_rentabilidade_json'),
 ]

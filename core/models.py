@@ -1,11 +1,11 @@
 import os
+import secrets
+import string
 from datetime import timedelta
+from decimal import Decimal
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
-import secrets
-import string
-
 
 
 class MensagemContato(models.Model):
@@ -18,9 +18,9 @@ class MensagemContato(models.Model):
     nome = models.CharField(max_length=100, verbose_name="Nome")
     email = models.EmailField(verbose_name="E-mail")
     tipo = models.CharField(
-        max_length=20, 
-        choices=TIPO_CHOICES, 
-        default='sugestao', 
+        max_length=20,
+        choices=TIPO_CHOICES,
+        default='sugestao',
         verbose_name="Tipo"
     )
     mensagem = models.TextField(verbose_name="Mensagem")
@@ -34,10 +34,11 @@ class MensagemContato(models.Model):
     def __str__(self):
         return f"{self.nome} - {self.get_tipo_display()}"
 
+
 class Empresa(models.Model):
     # Relação com o Usuário e Contato
     donos = models.ManyToManyField(
-        User, 
+        User,
         related_name='empresas',
         verbose_name="Donos / Gestores"
     )
@@ -48,9 +49,9 @@ class Empresa(models.Model):
         verbose_name="Código de convite"
     )
     telefone = models.CharField(
-        max_length=20, 
+        max_length=20,
         verbose_name="Telefone",
-        blank=True, 
+        blank=True,
         null=True
     )
 
@@ -115,8 +116,7 @@ class Empresa(models.Model):
 
     def __str__(self):
         return self.nome_empresa
-    
-    
+
     # BLOCO 3: QUESTIONÁRIO ESG ATUALIZADO (25 PERGUNTAS)
 
     # --- 🟢 Ações Baixas ---
@@ -226,7 +226,7 @@ class Empresa(models.Model):
     )
 
     questionario_respondido = models.BooleanField(default=False)
-    
+
     def save(self, *args, **kwargs):
         if not self.codigo_convite:
             caracteres = string.ascii_uppercase + string.digits
@@ -243,6 +243,7 @@ class Empresa(models.Model):
                     break
 
         super().save(*args, **kwargs)
+
 
 class Funcionario(models.Model):
     usuario = models.OneToOneField(
@@ -276,6 +277,7 @@ class Funcionario(models.Model):
     def __str__(self):
         return f"{self.usuario.get_full_name()} - {self.empresa.nome_empresa}"
 
+
 class PerfilUsuario(models.Model):
     usuario = models.OneToOneField(
         User,
@@ -288,12 +290,14 @@ class PerfilUsuario(models.Model):
         null=True,
         verbose_name='Foto de perfil',
     )
+
     class Meta:
         verbose_name = 'Perfil de usuário'
         verbose_name_plural = 'Perfis de usuário'
 
     def __str__(self):
         return self.usuario.get_full_name() or self.usuario.username
+
 
 class Conversa(models.Model):
     """Uma conversa da aba "Conversas": o chat com o Pedro ou um grupo da empresa."""
@@ -339,6 +343,7 @@ class Conversa(models.Model):
     def __str__(self):
         return self.nome
 
+
 class Mensagem(models.Model):
     conversa = models.ForeignKey(
         Conversa,
@@ -375,7 +380,8 @@ class Mensagem(models.Model):
 
     def __str__(self):
         return f"{self.conversa} · {self.texto[:30] or self.anexo_nome}"
-      
+
+
 class Documento(models.Model):
     PILARES = [
         ('E', 'Ambiental (E)'),
@@ -437,3 +443,92 @@ class Documento(models.Model):
 
     def __str__(self):
         return f"{self.titulo} ({self.get_tipo_display()})"
+
+
+class DadosFinanceirosEmpresa(models.Model):
+    empresa = models.OneToOneField(
+        Empresa,
+        on_delete=models.CASCADE,
+        related_name='dados_financeiros'
+    )
+    faturamento_mensal = models.DecimalField(
+        "Faturamento médio mensal (R$)",
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    custo_mensal_insumos = models.DecimalField(
+        "Custo mensal com insumos e estoque (R$)",
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    custo_mensal_energia = models.DecimalField(
+        "Conta mensal de energia elétrica (R$)",
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    custo_mensal_agua = models.DecimalField(
+        "Conta mensal de água (R$)",
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    custo_mensal_embalagens = models.DecimalField(
+        "Gasto mensal com embalagens, descartáveis e papel (R$)",
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    receita_extra_esg_mensal = models.DecimalField(
+        "Receita ou economia direta extra com ESG/mês (R$)",
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Ex.: venda de óleo usado, recicláveis ou novos pratos sustentáveis."
+    )
+    taxa_crescimento_anual = models.DecimalField(
+        "Crescimento anual estimado sem ESG (%)",
+        max_digits=5,
+        decimal_places=2,
+        default=Decimal('3.00')
+    )
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Dados Financeiros da Empresa"
+        verbose_name_plural = "Dados Financeiros das Empresas"
+
+    def __str__(self):
+        return f"Dados Financeiros - {self.empresa.nome_empresa}"
+
+
+class HistoricoRentabilidadeAnual(models.Model):
+    empresa = models.ForeignKey(
+        Empresa,
+        on_delete=models.CASCADE,
+        related_name='historico_rentabilidade'
+    )
+    ano = models.PositiveIntegerField("Ano")
+    faturamento_sem_esg = models.DecimalField(
+        "Faturamento base / sem ESG (R$)",
+        max_digits=14,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    faturamento_com_esg = models.DecimalField(
+        "Faturamento / resultado com ESG (R$)",
+        max_digits=14,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+
+    class Meta:
+        verbose_name = "Histórico de Rentabilidade Anual"
+        verbose_name_plural = "Históricos de Rentabilidade Anual"
+        unique_together = ('empresa', 'ano')
+        ordering = ['ano']
+
+    def __str__(self):
+        return f"{self.empresa.nome_empresa} ({self.ano})"

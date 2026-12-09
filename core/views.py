@@ -26,6 +26,10 @@ from django.contrib.auth.views import LoginView
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.core.cache import cache
+from decimal import Decimal, InvalidOperation
+from .models import DadosFinanceirosEmpresa, HistoricoRentabilidadeAnual
+from .forms import DadosFinanceirosForm
+from .rentabilidade import calcular_rentabilidade_esg
 
 from . import pedro
 
@@ -423,60 +427,6 @@ def trocar_perfil(request):
 @login_required(login_url='entrar')
 def perfil(request):
     eh_funcionario = hasattr(request.user, 'perfil_funcionario') and request.user.perfil_funcionario is not None
-    perfil_usuario, _ = PerfilUsuario.objects.get_or_create(usuario=request.user)
-
-    # =======================================================================
-    # FOTO DO USUÁRIO (dono ou colaborador)
-    # =======================================================================
-    if request.method == 'POST' and 'foto' in request.FILES:
-        # Guarda o nome antigo ANTES de validar: o form já troca o arquivo no instance
-        nome_antigo = perfil_usuario.foto.name if perfil_usuario.foto else None
-        foto_form = FotoPerfilForm(request.POST, request.FILES, instance=perfil_usuario)
-        if foto_form.is_valid():
-            foto_form.save()
-            # Apaga do disco a foto substituída
-            if nome_antigo and nome_antigo != perfil_usuario.foto.name:
-                perfil_usuario.foto.storage.delete(nome_antigo)
-            messages.success(request, 'Foto de perfil atualizada!')
-        else:
-            messages.error(request, 'Não foi possível salvar a foto. Use uma imagem de até 5 MB.')
-        return redirect('perfil')
-
-    if request.method == 'POST' and 'remover_foto_perfil' in request.POST:
-        if perfil_usuario.foto:
-            perfil_usuario.foto.delete(save=True)
-            messages.success(request, 'Foto de perfil removida.')
-        return redirect('perfil')
-
-    # =======================================================================
-    # FOTO DA EMPRESA (somente dono: só ele aparece em user.empresas)
-    # =======================================================================
-    empresa_do_dono = request.user.empresas.first()
-
-    if request.method == 'POST' and 'logo' in request.FILES:
-        if not empresa_do_dono:
-            messages.error(request, 'Apenas o dono da empresa pode alterar a foto da empresa.')
-            return redirect('perfil')
-        # Guarda o nome antigo ANTES de validar: o form já troca o arquivo no instance
-        nome_antigo = empresa_do_dono.logo.name if empresa_do_dono.logo else None
-        logo_form = FotoEmpresaForm(request.POST, request.FILES, instance=empresa_do_dono)
-        if logo_form.is_valid():
-            logo_form.save()
-            # Apaga do disco a foto substituída
-            if nome_antigo and nome_antigo != empresa_do_dono.logo.name:
-                empresa_do_dono.logo.storage.delete(nome_antigo)
-            messages.success(request, 'Foto da empresa atualizada!')
-        else:
-            messages.error(request, 'Não foi possível salvar a foto da empresa. Use uma imagem de até 5 MB.')
-        return redirect('perfil')
-
-    if request.method == 'POST' and 'remover_logo' in request.POST:
-        if empresa_do_dono and empresa_do_dono.logo:
-            empresa_do_dono.logo.delete(save=True)
-            messages.success(request, 'Foto da empresa removida.')
-        else:
-            messages.error(request, 'Apenas o dono da empresa pode remover a foto da empresa.')
-        return redirect('perfil')
 
     # =======================================================================
     # PERFIL DO FUNCIONÁRIO (abre core/area_funcionario.html no botão Perfil)
@@ -486,7 +436,6 @@ def perfil(request):
         empresa = funcionario.empresa
 
         catalogo_esg = [
-            # Ambiental (E)
             ('E', 'Ambiental (E)', 'ambiental', 'esg_01_higiene_manipulacao', 'Higiene e Manipulação Segura', 'Garantir que 100% da equipe siga as normas de higiene e controle de temperatura dos alimentos.'),
             ('E', 'Ambiental (E)', 'ambiental', 'esg_02_separacao_lixo', 'Separação Simples de Lixo', 'Lixeiras separadas para resíduos orgânicos e recicláveis na cozinha e no atendimento.'),
             ('E', 'Ambiental (E)', 'ambiental', 'esg_03_coleta_oleo', 'Coleta de Óleo Usado', 'Armazenar o óleo de fritura em recipientes adequados e entregar a coletores credenciados.'),
@@ -501,14 +450,12 @@ def perfil(request):
             ('E', 'Ambiental (E)', 'ambiental', 'esg_18_compostagem_basica', 'Compostagem Básica', 'Encaminhar restos vegetais e cascas cruas para hortas comunitárias ou composteiras locais.'),
             ('E', 'Ambiental (E)', 'ambiental', 'esg_22_equipamentos_inverter', 'Equipamentos Inverter / Eficientes', 'Trocar geladeiras e freezers antigos por modelos com selo Procel A ou tecnologia Inverter.'),
             ('E', 'Ambiental (E)', 'ambiental', 'esg_25_energia_solar', 'Energia Solar (Alugada ou Própria)', 'Aderir a cooperativas regionais de energia solar para consumir eletricidade 100% limpa.'),
-            # Social (S)
             ('S', 'Social (S)', 'social', 'esg_05_cardapio_transparente', 'Cardápio Transparente', 'Sinalizar claramente ingredientes, pratos vegetarianos/veganos e presença de alergênicos.'),
             ('S', 'Social (S)', 'social', 'esg_13_doacao_excedente', 'Doação do Excedente Limpo', 'Parceria com ONGs para doação segura de alimentos preparados que não foram servidos.'),
             ('S', 'Social (S)', 'social', 'esg_15_apoio_anti_lesao', 'Compressas e Apoio Anti-Lesão', 'Pausas ativas e orientação postural para cozinheiros e atendentes que passam horas em pé.'),
             ('S', 'Social (S)', 'social', 'esg_19_folga_aniversario_bem_estar', 'Folga de Aniversário ou Benefício', 'Oferecer folga no aniversário ou pequenos incentivos de saúde/estudo para os funcionários.'),
             ('S', 'Social (S)', 'social', 'esg_20_treinamento_diversidade', 'Treinamento Sobre Diversidade', 'Orientar a equipe sobre respeito e atendimento inclusivo a todos os perfis de clientes.'),
             ('S', 'Social (S)', 'social', 'esg_23_opcoes_plant_based', 'Opções Plant-Based no Cardápio', 'Desenvolver e promover pratos saborosos 100% à base de plantas para incentivar a redução de carne.'),
-            # Governança (G)
             ('G', 'Governança (G)', 'governanca', 'esg_08_organizacao_pvps', 'Organização PVPS no Estoque', "Aplicar a regra 'Primeiro que Vence, Primeiro que Sai' para evitar perdas de insumos."),
             ('G', 'Governança (G)', 'governanca', 'esg_10_caixa_sugestoes', 'Caixa de Sugestões / Denúncias', 'Canal simples (caixinha física ou WhatsApp) para escutar a equipe de forma confidencial.'),
             ('G', 'Governança (G)', 'governanca', 'esg_17_planilha_perdas', 'Planilha de Perdas na Produção', 'Pesar e registrar o desperdício diário do pré-preparo para ajustar o volume de compras.'),
@@ -550,7 +497,6 @@ def perfil(request):
             'usuario': request.user,
             'funcionario': funcionario,
             'empresa': empresa,
-            'perfil_usuario' : perfil_usuario,
             'total_metas': total_metas,
             'metas_cumpridas': metas_cumpridas,
             'percentual_metas': percentual_metas,
@@ -564,11 +510,16 @@ def perfil(request):
     # =======================================================================
     # PERFIL DO GESTOR (core/perfil.html)
     # =======================================================================
-    empresa = empresa_do_dono
+    empresa = request.user.empresas.first()
     aba_ativa = request.GET.get('aba', 'visao_geral')
 
     doc_form = DocumentoForm()
     func_form = CadastroFuncionarioGestorForm()
+    dados_fin_obj, _ = (
+        DadosFinanceirosEmpresa.objects.get_or_create(empresa=empresa)
+        if empresa else (None, False)
+    )
+    fin_form = DadosFinanceirosForm(instance=dados_fin_obj)
 
     if request.method == 'POST' and 'enviar_documento' in request.POST:
         doc_form = DocumentoForm(request.POST, request.FILES)
@@ -610,6 +561,43 @@ def perfil(request):
         else:
             aba_ativa = 'funcionarios'
 
+    elif request.method == 'POST' and 'salvar_dados_financeiros' in request.POST and empresa:
+        fin_form = DadosFinanceirosForm(request.POST, instance=dados_fin_obj)
+        if fin_form.is_valid():
+            fin_form.save()
+            messages.success(request, "Dados financeiros atualizados! O gráfico de rentabilidade já foi recalculado.")
+            return redirect('/perfil/?aba=financeiro')
+        else:
+            aba_ativa = 'financeiro'
+
+    elif request.method == 'POST' and 'salvar_historico_anual' in request.POST and empresa:
+        ano_atual_post = timezone.now().year
+        anos_validos = [ano_atual_post - i for i in range(5, -1, -1)]
+        for ano in anos_validos:
+            raw_sem = request.POST.get(f'sem_esg_{ano}', '').strip().replace(',', '.')
+            raw_com = request.POST.get(f'com_esg_{ano}', '').strip().replace(',', '.')
+
+            if not raw_sem and not raw_com:
+                HistoricoRentabilidadeAnual.objects.filter(empresa=empresa, ano=ano).delete()
+                continue
+
+            try:
+                val_sem = Decimal(raw_sem) if raw_sem else Decimal('0.00')
+                val_com = Decimal(raw_com) if raw_com else Decimal('0.00')
+                HistoricoRentabilidadeAnual.objects.update_or_create(
+                    empresa=empresa,
+                    ano=ano,
+                    defaults={
+                        'faturamento_sem_esg': max(val_sem, Decimal('0.00')),
+                        'faturamento_com_esg': max(val_com, Decimal('0.00')),
+                    }
+                )
+            except InvalidOperation:
+                pass
+
+        messages.success(request, "Histórico anual salvo e aplicado ao gráfico!")
+        return redirect('/perfil/?aba=financeiro')
+
     documentos = list(empresa.documentos.all().order_by('-data_envio')) if empresa else []
     total_documentos = len(documentos)
     docs_vigentes = sum(1 for d in documentos if d.status == 'VIGENTE' and d.status_validade != 'vencido')
@@ -636,23 +624,22 @@ def perfil(request):
     percentual_esg = metas_cumpridas / total_metas if total_metas > 0 else 0
     percentual_metas_int = int(percentual_esg * 100)
 
-    ano_atual = timezone.now().year
-    labels_anos = [str(ano_atual - i) for i in range(5, -1, -1)]
-    faturamento_base = 62
-    valores_sem_esg = []
-    valores_com_esg = []
+    if percentual_metas_int >= 100:
+        nivel_esg = 5
+    elif percentual_metas_int >= 75:
+        nivel_esg = 4
+    elif percentual_metas_int >= 50:
+        nivel_esg = 3
+    elif percentual_metas_int >= 25:
+        nivel_esg = 2
+    else:
+        nivel_esg = 1
 
-    for i in range(6):
-        base_ano = round(faturamento_base * ((1.03) ** i))
-        valores_sem_esg.append(base_ano)
-        bonus_esg = 1 + (0.15 * percentual_esg * i)
-        esg_ano = round(base_ano * bonus_esg)
-        valores_com_esg.append(esg_ano)
+    rentabilidade = calcular_rentabilidade_esg(empresa)
 
     context = {
         'usuario': request.user,
         'empresa': empresa,
-        'perfil_usuario' : perfil_usuario,
         'aba_ativa': aba_ativa,
         'doc_form': doc_form,
         'documentos': documentos,
@@ -670,14 +657,31 @@ def perfil(request):
         'total_metas': total_metas,
         'metas_cumpridas': metas_cumpridas,
         'percentual_metas': percentual_metas_int,
+        'nivel_esg': nivel_esg,
         'total_comunidades': 0,
-        'labels_anos': json.dumps(labels_anos),
-        'valores_sem_esg': json.dumps(valores_sem_esg),
-        'valores_com_esg': json.dumps(valores_com_esg),
+        'fin_form': fin_form,
+        'rentabilidade': rentabilidade,
+        'labels_anos': json.dumps(rentabilidade['labels_anos']),
+        'valores_sem_esg': json.dumps(rentabilidade['valores_sem_esg']),
+        'valores_com_esg': json.dumps(rentabilidade['valores_com_esg']),
     }
 
     return render(request, 'core/perfil.html', context)
 
+
+@login_required(login_url='entrar')
+def dados_rentabilidade_json(request):
+    empresa = _empresa_do_usuario(request.user)
+    rentabilidade = calcular_rentabilidade_esg(empresa)
+    return JsonResponse({
+        'tem_dados_reais': rentabilidade['tem_dados_reais'],
+        'labels_anos': rentabilidade['labels_anos'],
+        'valores_sem_esg': rentabilidade['valores_sem_esg'],
+        'valores_com_esg': rentabilidade['valores_com_esg'],
+        'faturamento_anual_base': rentabilidade['faturamento_anual_base'],
+        'ganho_anual_esg': rentabilidade['ganho_anual_esg'],
+        'economia_mensal_total': rentabilidade['economia_mensal_total'],
+    })
 
 # ---------------------------------------------------------------------------
 # Conversas

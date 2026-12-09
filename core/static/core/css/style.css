@@ -1726,6 +1726,278 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
         grid-template-columns: 1fr;
     }
 }
+/* =====================================
+   ABA FINANCEIRA & RENTABILIDADE ESG
+===================================== */
+.aba-financeiro-dara {
+    background-color: #FBF6E8;
+    border: 1px solid #DCD3BA;
+    border-radius: 24px;
+    padding: 24px;
+    margin-top: 20px;
+}
+
+.aba-financeiro-dara .fin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.aba-financeiro-dara .fin-kicker {
+    display: block;
+    color: #B85B33;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.aba-financeiro-dara .fin-titulo {
+    margin: 4px 0 0;
+    color: #2D3E24;
+    font-size: 1.35rem;
+}
+
+.aba-financeiro-dara .fin-subtitulo {
+    margin: 4px 0 0;
+    color: #4A5238;
+    font-size: 0.9rem;
+}
+
+.aba-financeiro-dara .btn-voltar-visao-geral {
+    display: inline-flex;
+    align-items: center;
+    background-color: #E7E0CC;
+    color: #2D3E24;
+    padding: 8px 16px;
+    border-radius: 20px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.86rem;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.aba-financeiro-dara .btn-voltar-visao-geral:hover {
+    background-color: #2D3E24;
+    color: #FBF6E8;
+}
+
+.aba-financeiro-dara .fin-resumo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.aba-financeiro-dara .fin-resumo-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E5DEC9;
+    border-radius: 18px;
+    padding: 16px;
+}
+
+.aba-financeiro-dara .fin-resumo-card--destaque {
+    background-color: #2D3E24;
+    border-color: #2D3E24;
+    color: #FBF6E8;
+}
+
+.aba-financeiro-dara .fin-resumo-label {
+    display: block;
+    font-size: 0.78rem;
+    color: #5C6150;
+    margin-bottom: 4px;
+}
+
+.aba-financeiro-dara .fin-resumo-card--destaque .fin-resumo-label {
+    color: rgba(251, 246, 232, 0.85);
+}
+
+.aba-financeiro-dara .fin-resumo-valor {
+    font-size: 1.35rem;
+    color: #2D3E24;
+}
+
+.aba-financeiro-dara .fin-resumo-valor--terracota {
+    color: #B85B33;
+}
+
+.aba-financeiro-dara .fin-resumo-card--destaque .fin-resumo-valor {
+    color: #FBF6E8;
+}
+
+.aba-financeiro-dara .fin-paineis-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+
+.aba-financeiro-dara .fin-coluna-direita {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.aba-financeiro-dara .fin-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E5DEC9;
+    border-radius: 20px;
+    padding: 20px;
+}
+
+.aba-financeiro-dara .fin-card-titulo {
+    margin: 0 0 12px;
+    color: #2D3E24;
+    font-size: 1.05rem;
+}
+
+.aba-financeiro-dara .fin-card-descricao {
+    margin: -6px 0 12px;
+    font-size: 0.82rem;
+    color: #5C6150;
+    line-height: 1.4;
+}
+
+.aba-financeiro-dara .fin-campo-grupo {
+    margin-bottom: 12px;
+}
+
+.aba-financeiro-dara .fin-label {
+    display: block;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #2D3E24;
+    margin-bottom: 4px;
+}
+
+.aba-financeiro-dara input[type="number"] {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid #D4CCB4;
+    background-color: #FBF6E8;
+    color: #2D3E24;
+    font-family: inherit;
+    font-size: 0.9rem;
+    box-sizing: border-box;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.aba-financeiro-dara input[type="number"]:focus {
+    outline: none;
+    border-color: #B85B33;
+    background-color: #FFFFFF;
+}
+
+.aba-financeiro-dara .fin-help {
+    display: block;
+    color: #6E745E;
+    font-size: 0.76rem;
+    margin-top: 3px;
+}
+
+.aba-financeiro-dara .fin-erro {
+    display: block;
+    color: #B85B33;
+    font-size: 0.78rem;
+    margin-top: 3px;
+}
+
+.aba-financeiro-dara .btn-fin-primario,
+.aba-financeiro-dara .btn-fin-secundario {
+    width: 100%;
+    border: none;
+    border-radius: 20px;
+    padding: 10px 18px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.aba-financeiro-dara .btn-fin-primario {
+    background-color: #B85B33;
+    color: #FFFFFF;
+    margin-top: 6px;
+}
+
+.aba-financeiro-dara .btn-fin-primario:hover {
+    background-color: #9E4B27;
+}
+
+.aba-financeiro-dara .btn-fin-secundario {
+    background-color: #2D3E24;
+    color: #FBF6E8;
+    margin-top: 12px;
+}
+
+.aba-financeiro-dara .btn-fin-secundario:hover {
+    background-color: #1F2C18;
+}
+
+.aba-financeiro-dara .fin-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.aba-financeiro-dara .fin-tabela thead tr {
+    text-align: left;
+    border-bottom: 1px solid #E5DEC9;
+    color: #2D3E24;
+}
+
+.aba-financeiro-dara .fin-tabela th,
+.aba-financeiro-dara .fin-tabela td {
+    padding: 6px 4px;
+}
+
+.aba-financeiro-dara .fin-tabela tbody tr {
+    border-bottom: 1px solid #F3EFE2;
+}
+
+.aba-financeiro-dara .fin-tabela-ano {
+    font-weight: 700;
+    color: #2D3E24;
+}
+
+.aba-financeiro-dara .fin-tabela input[type="number"] {
+    padding: 6px 8px;
+    border-radius: 10px;
+}
+
+.aba-financeiro-dara .fin-lista-ganhos {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.83rem;
+}
+
+.aba-financeiro-dara .fin-item-ganho {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px dashed #E5DEC9;
+    padding-bottom: 4px;
+}
+
+.aba-financeiro-dara .fin-item-ganho span {
+    color: #2D3E24;
+}
+
+.aba-financeiro-dara .fin-item-ganho strong {
+    color: #B85B33;
+    white-space: nowrap;
+}
 /* =========================================================
    PAINEL CORPORATIVO DE FUNCIONÁRIOS (PERFIL)
    ========================================================= */

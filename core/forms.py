@@ -3,6 +3,7 @@ from .models import Empresa, MensagemContato
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import AuthenticationForm
 from .models import Empresa, Funcionario, Documento,  MensagemContato, PerfilUsuario 
+from .models import DadosFinanceirosEmpresa
 
 #Fale conosco
 class ContatoForm(forms.ModelForm):
@@ -283,3 +284,25 @@ class FotoEmpresaForm(forms.ModelForm):
         if logo and logo.size > 5 * 1024 * 1024:
             raise forms.ValidationError('A foto da empresa deve ter no máximo 5 MB.')
         return logo
+
+class DadosFinanceirosForm(forms.ModelForm):
+    class Meta:
+        model = DadosFinanceirosEmpresa
+        fields = [
+            'faturamento_mensal',
+            'custo_mensal_insumos',
+            'custo_mensal_energia',
+            'custo_mensal_agua',
+            'custo_mensal_embalagens',
+            'receita_extra_esg_mensal',
+            'taxa_crescimento_anual',
+        ]
+        widgets = {
+            'faturamento_mensal': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 25000.00'}),
+            'custo_mensal_insumos': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 8500.00'}),
+            'custo_mensal_energia': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 1400.00'}),
+            'custo_mensal_agua': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 450.00'}),
+            'custo_mensal_embalagens': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 900.00'}),
+            'receita_extra_esg_mensal': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 350.00'}),
+            'taxa_crescimento_anual': forms.NumberInput(attrs={'step': '0.1', 'min': '0', 'max': '100'}),
+        }

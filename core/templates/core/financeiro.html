@@ -1,0 +1,106 @@
+<section class="aba-financeiro-dara">
+    <div class="fin-header">
+        <div>
+            <small class="fin-kicker">Indicadores Reais</small>
+            <h2 class="fin-titulo">Dados Financeiros & Rentabilidade ESG</h2>
+            <p class="fin-subtitulo">
+                Informe os custos e receitas da sua operação. O gráfico cruza esses números com as <strong>{{ metas_cumpridas }}</strong> metas ESG concluídas.
+            </p>
+        </div>
+        <a href="{% url 'perfil' %}" class="btn-voltar-visao-geral">
+            ← Ver gráfico na Visão Geral
+        </a>
+    </div>
+
+    <div class="fin-resumo-grid">
+        <div class="fin-resumo-card">
+            <span class="fin-resumo-label">Faturamento anual base</span>
+            <strong class="fin-resumo-valor">R$ {{ rentabilidade.faturamento_anual_base|floatformat:2 }}</strong>
+        </div>
+        <div class="fin-resumo-card">
+            <span class="fin-resumo-label">Economia + ganho ESG / mês</span>
+            <strong class="fin-resumo-valor fin-resumo-valor--terracota">+ R$ {{ rentabilidade.economia_mensal_total|floatformat:2 }}</strong>
+        </div>
+        <div class="fin-resumo-card fin-resumo-card--destaque">
+            <span class="fin-resumo-label">Impacto ESG projetado / ano</span>
+            <strong class="fin-resumo-valor">+ R$ {{ rentabilidade.ganho_anual_esg|floatformat:2 }}</strong>
+        </div>
+    </div>
+
+    <div class="fin-paineis-grid">
+        <form method="POST" action="/perfil/?aba=financeiro" class="fin-card">
+            {% csrf_token %}
+            <h3 class="fin-card-titulo">1. Operação Mensal Atual</h3>
+
+            {% for field in fin_form %}
+            <div class="fin-campo-grupo">
+                <label for="{{ field.id_for_label }}" class="fin-label">
+                    {{ field.label }}
+                </label>
+                {{ field }}
+                {% if field.help_text %}
+                    <small class="fin-help">{{ field.help_text }}</small>
+                {% endif %}
+                {% if field.errors %}
+                    <small class="fin-erro">{{ field.errors|striptags }}</small>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <button type="submit" name="salvar_dados_financeiros" class="btn-fin-primario">
+                Salvar dados operacionais
+            </button>
+        </form>
+
+        <div class="fin-coluna-direita">
+            <form method="POST" action="/perfil/?aba=financeiro" class="fin-card">
+                {% csrf_token %}
+                <h3 class="fin-card-titulo">2. Histórico Real por Ano (Opcional)</h3>
+                <p class="fin-card-descricao">
+                    Preencha os anos em que você já possui balanço fechado (em R$). Deixe em branco para usar o cálculo automático.
+                </p>
+
+                <table class="fin-tabela">
+                    <thead>
+                        <tr>
+                            <th>Ano</th>
+                            <th>Sem ESG (R$)</th>
+                            <th>Com ESG (R$)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in rentabilidade.linhas_historico %}
+                        <tr>
+                            <td class="fin-tabela-ano">{{ item.ano }}</td>
+                            <td>
+                                <input type="number" step="0.01" min="0" name="sem_esg_{{ item.ano }}" value="{{ item.sem_esg }}" placeholder="Automático">
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" min="0" name="com_esg_{{ item.ano }}" value="{{ item.com_esg }}" placeholder="Automático">
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <button type="submit" name="salvar_historico_anual" class="btn-fin-secundario">
+                    Salvar histórico anual
+                </button>
+            </form>
+
+            {% if rentabilidade.detalhamento_ganhos %}
+            <div class="fin-card">
+                <h4 class="fin-card-titulo">Retorno gerado pelas metas ativas</h4>
+                <ul class="fin-lista-ganhos">
+                    {% for g in rentabilidade.detalhamento_ganhos %}
+                    <li class="fin-item-ganho">
+                        <span>{{ g.titulo }}</span>
+                        <strong>+ R$ {{ g.valor_anual|floatformat:2 }}/ano</strong>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
