@@ -184,7 +184,7 @@
         enviar(input.value);
     });
 
-    /* Histórico guardado na sessão */
+    /* Histórico da conversa com o Pedro */
     JSON.parse(document.getElementById('pedro-historico').textContent).forEach(function (m) {
         adicionar(m.autor, m.texto, m.hora);
     });

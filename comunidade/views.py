@@ -40,7 +40,7 @@ def feed(request):
             return redirect('comunidade_feed')
 
     postagens = list(
-        Publicacao.objects.select_related('autor', 'autor__perfil_comunidade')
+        Publicacao.objects.select_related('autor', 'autor__perfil_comunidade', 'autor__perfil_usuario')
         .prefetch_related('curtidas', 'comentarios__usuario', 'comentarios__usuario__perfil_comunidade')
         .all()
     )
@@ -51,6 +51,9 @@ def feed(request):
     )
     for post in postagens:
         post.curtido_por_mim = post.id in curtidas_ids
+
+    if request.GET.get('atualizar') == '1':
+        return render(request, 'comunidade/feed.html#publicacoes_feed', {'postagens': postagens})
 
     empresa = request.user.empresas.first()
     if empresa:
