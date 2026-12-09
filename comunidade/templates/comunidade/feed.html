@@ -5,7 +5,7 @@
 {% block app_class %}app-comunidade{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{% static 'comunidade/css/feed.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'comunidade/css/feed.css' %}?v=3">
 
 <div class="comunidade-container-unico">
     <!-- Barra de navegação superior para voltar ao perfil -->
@@ -38,11 +38,14 @@
             </form>
 
             <!-- Lista de Publicações -->
-            <div class="feed-publicacoes">
+            {% partialdef publicacoes_feed inline %}
+            <div class="feed-publicacoes" id="feed-publicacoes" data-atualizar="15000">
                 {% for post in postagens %}
                 <article class="post-card-oliva" id="post-{{ post.id }}">
                     <div class="post-avatar-circulo {% cycle 'avatar-verde' 'avatar-terracota-post' 'avatar-vinho' %}">
-                        {% if post.autor.perfil_comunidade.foto %}
+                        {% if post.autor.perfil_usuario.foto %}
+                            <img src="{{ post.autor.perfil_usuario.foto.url }}" alt="{{ post.autor.get_full_name|default:post.autor.username }}" class="post-avatar-img">
+                        {% elif post.autor.perfil_comunidade.foto %}
                             <img src="{{ post.autor.perfil_comunidade.foto.url }}" alt="{{ post.autor.get_full_name|default:post.autor.username }}" class="post-avatar-img">
                         {% else %}
                             {{ post.autor.first_name|default:post.autor.username|slice:":1"|upper }}
@@ -144,6 +147,7 @@
                 </div>
                 {% endfor %}
             </div>
+            {% endpartialdef %}
         </div>
     </main>
 </div>
@@ -161,7 +165,17 @@
     </div>
 </div>
 
+<script src="{% static 'core/js/atualizar_lista.js' %}" defer></script>
 <script>
+    const listaPublicacoes = document.getElementById('feed-publicacoes');
+    listaPublicacoes.addEventListener('lista:atualizar', event => {
+        const novas = [...event.detail.querySelectorAll('article[id^="post-"]')]
+            .filter(post => !document.getElementById(post.id));
+        if (!novas.length) return;
+        listaPublicacoes.querySelector('.empty-state-dara')?.remove();
+        listaPublicacoes.prepend(...novas);
+    });
+
     function obterCsrfToken() {
         const input = document.querySelector('[name=csrfmiddlewaretoken]');
         return input ? input.value : '';

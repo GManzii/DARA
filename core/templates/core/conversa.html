@@ -27,9 +27,10 @@
         </div>
     </header>
 
-    <section class="chat-mensagens" id="mensagens" aria-live="polite">
+    {% partialdef mensagens_chat inline %}
+    <section class="chat-mensagens" id="mensagens" aria-live="polite" data-atualizar="5000">
         {% for m in mensagens %}
-        <div class="msg {% if m.minha %}msg-minha{% else %}msg-outro{% endif %}">
+        <div class="msg {% if m.minha %}msg-minha{% else %}msg-outro{% endif %}" id="mensagem-{{ m.obj.pk }}">
             {% if not m.minha %}
                 {% if m.obj.autor %}
                     <span class="msg-avatar cor-{{ m.cor }}" title="{{ m.obj.autor.get_full_name|default:m.obj.autor.username }}">
@@ -80,6 +81,7 @@
             {% endif %}
         {% endfor %}
     </section>
+    {% endpartialdef %}
 
     {% if not eh_pedro %}
     <div class="chat-anexo-previa" id="anexo-previa" hidden>
@@ -132,11 +134,21 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{% static 'core/js/atualizar_lista.js' %}" defer></script>
 <script>
 (function () {
     // Abre a conversa já rolada até a última mensagem
     var caixa = document.getElementById('mensagens');
     if (caixa) caixa.scrollTop = caixa.scrollHeight;
+    caixa.addEventListener('lista:atualizar', function (event) {
+        const pertoDoFim = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 80;
+        const novas = [...event.detail.querySelectorAll('[id^="mensagem-"]')]
+            .filter(mensagem => !document.getElementById(mensagem.id));
+        if (!novas.length) return;
+        caixa.querySelector('.chat-vazio, .msg:not([id])')?.remove();
+        caixa.append(...novas);
+        if (pertoDoFim) caixa.scrollTop = caixa.scrollHeight;
+    });
 
     // Chat com o Pedro: só evita clique duplo (o resto é um POST normal)
     var formPedro = document.getElementById('form-chat-pedro');

@@ -5,6 +5,18 @@ from django.contrib.auth.forms import AuthenticationForm
 from .models import Empresa, Funcionario, Documento,  MensagemContato, PerfilUsuario 
 from .models import DadosFinanceirosEmpresa
 
+
+def validar_email_cadastro(email):
+    email = User.normalize_username(email).lower()
+    if not email:
+        raise forms.ValidationError(forms.Field.default_error_messages['required'], code='required')
+    if len(email) > User._meta.get_field('username').max_length:
+        raise forms.ValidationError("O e-mail deve ter no máximo 150 caracteres.")
+    if User.objects.filter(username__iexact=email).exists():
+        raise forms.ValidationError("Este e-mail já está cadastrado no sistema.")
+    return email
+
+
 #Fale conosco
 class ContatoForm(forms.ModelForm):
     class Meta:
@@ -91,10 +103,7 @@ class UsuarioDonoForm(forms.ModelForm):
 
     # Validação para impedir e-mails duplicados
     def clean_email(self):
-        email = self.cleaned_data.get('email')
-        if User.objects.filter(username=email).exists():
-            raise forms.ValidationError("Este e-mail já está cadastrado no sistema.")
-        return email
+        return validar_email_cadastro(self.cleaned_data['email'])
 
     # Validação das senhas
     def clean(self):
@@ -148,14 +157,7 @@ class UsuarioFuncionarioForm(forms.ModelForm):
         }
 
     def clean_email(self):
-        email = self.cleaned_data.get('email')
-
-        if User.objects.filter(username=email).exists():
-            raise forms.ValidationError(
-                "Este e-mail já está cadastrado no sistema."
-            )
-
-        return email
+        return validar_email_cadastro(self.cleaned_data['email'])
 
     def clean_codigo_convite(self):
         codigo = self.cleaned_data.get('codigo_convite').strip().upper()
@@ -189,6 +191,16 @@ class EntrarForm(AuthenticationForm):
         strip=False,
         widget=forms.PasswordInput(attrs={'placeholder': 'Sua senha'})
     )
+
+    def clean_username(self):
+        username = User.normalize_username(self.cleaned_data['username'])
+        candidatos = list(
+            User.objects.filter(username__iexact=username)
+            .values_list('username', flat=True)[:2]
+        )
+        if len(candidatos) == 1:
+            return candidatos[0]
+        return username
 
 # Criação de chat em grupo (feita pelo gerente)
 class NovaConversaForm(forms.Form):
@@ -257,10 +269,7 @@ class CadastroFuncionarioGestorForm(forms.Form):
     )
 
     def clean_email(self):
-        email = self.cleaned_data.get('email').strip().lower()
-        if User.objects.filter(username=email).exists():
-            raise forms.ValidationError("Este e-mail já está cadastrado na plataforma.")
-        return email
+        return validar_email_cadastro(self.cleaned_data['email'])
 
 class FotoPerfilForm(forms.ModelForm):
     class Meta:

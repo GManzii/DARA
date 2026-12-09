@@ -70,8 +70,12 @@ class PedroTests(TestCase):
         self.assertEqual(requisicao.get_header("X-goog-api-key"), "chave-de-teste")
         self.assertNotIn("chave-de-teste", requisicao.full_url)
 
-        historico = self.client.session["pedro_historico"]
-        self.assertEqual([m["autor"] for m in historico], ["usuario", "pedro"])
+        conversa = self.dono.conversas.get(tipo=Conversa.TIPO_PEDRO)
+        self.assertEqual(list(conversa.mensagens.values_list("autor_id", flat=True)), [self.dono.pk, None])
+        self.assertContains(
+            self.client.get(reverse("conversa_detalhe", args=[conversa.pk])),
+            "Por onde começo?",
+        )
 
     @mock.patch("core.pedro.urllib.request.urlopen")
     def test_colaborador_tambem_conversa(self, urlopen):
@@ -84,7 +88,9 @@ class PedroTests(TestCase):
         instrucoes = json.loads(urlopen.call_args[0][0].data)["systemInstruction"]["parts"][0]["text"]
         self.assertIn("colaborador(a)", instrucoes)
 
-        self.assertContains(self.client.get(reverse("area_funcionario")), "Como posso ajudar hoje?")
+        pagina = self.client.get(reverse("area_funcionario"), follow=True)
+        self.assertRedirects(pagina, reverse("perfil"))
+        self.assertContains(pagina, "Como posso ajudar hoje?")
 
     def test_pergunta_vazia_ou_longa(self):
         self.client.force_login(self.dono)
@@ -118,11 +124,15 @@ class PedroTests(TestCase):
 
     def test_limpar_conversa(self):
         self.client.force_login(self.dono)
+        conversa = Conversa.objects.create(nome="Pedro", tipo=Conversa.TIPO_PEDRO)
+        conversa.participantes.add(self.dono)
+        conversa.mensagens.create(autor=self.dono, texto="Pergunta salva")
         sessao = self.client.session
         sessao["pedro_historico"] = [{"autor": "usuario", "texto": "Oi", "hora": ""}]
         sessao.save()
         self.client.post(reverse("pedro_limpar"))
         self.assertNotIn("pedro_historico", self.client.session)
+        self.assertFalse(conversa.mensagens.exists())
 
     def test_card_no_inicio_e_login_volta_para_o_chat(self):
         self.assertContains(self.client.get(reverse("landing")), reverse("pedro_chat"))

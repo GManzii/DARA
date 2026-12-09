@@ -317,7 +317,7 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
 /* Blocos dos três pilares */
 .pillar-tiles {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
 }
 
@@ -348,6 +348,7 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
 .pillar-tile svg { width: 28px; height: 28px; }
 .pillar-tile strong { font-weight: 600; font-size: 1rem; }
 .pillar-tile small { font-size: 0.7rem; opacity: 0.75; }
+.pillar-tile strong, .pillar-tile small { max-width: 100%; overflow-wrap: anywhere; }
 .pillar-tile.ambiental { background: var(--ambiental); }
 .pillar-tile.social { background: var(--social); }
 .pillar-tile.governanca { background: var(--governanca); }
@@ -1192,10 +1193,9 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
    -------------------------------------------------------------------------- */
 .conversas-sub { margin: 8px 0 0; color: var(--texto-suave); font-size: 0.95rem; }
 
-.conversa-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.conversa-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 
 .conversa-item {
-    position: relative;
     display: flex;
     align-items: center;
     gap: 14px;
@@ -1223,7 +1223,7 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
 .conversa-avatar-grupo svg { width: 26px; height: 26px; }
 
 .conversa-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.conversa-texto strong { font-weight: 700; color: var(--texto); }
+.conversa-texto strong { font-weight: 700; color: var(--texto); overflow-wrap: anywhere; }
 .conversa-texto small {
     color: var(--texto-suave);
     font-size: 0.82rem;
@@ -1232,9 +1232,8 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
     text-overflow: ellipsis;
 }
 .conversa-hora {
-    position: absolute;
-    top: 12px;
-    right: 18px;
+    flex: none;
+    align-self: flex-start;
     font-size: 0.7rem;
     color: var(--texto-suave);
 }
@@ -1418,6 +1417,7 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
    REPOSITÓRIO CORPORATIVO DE DOCUMENTOS ESG (PERFIL)
    ========================================================= */
 #painel-documentos {
+    width: 100%;
     max-width: 1200px;
     margin: 0 auto;
     padding: 24px 20px 48px;
@@ -1447,6 +1447,7 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
 
 .docs-actions-top {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     align-items: center;
 }
@@ -1721,11 +1722,20 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
 
 @media (max-width: 900px) {
     .docs-kpi-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .doc-form-row-3,
     .doc-form-row-2 {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 380px) {
+    .docs-kpi-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .docs-search-box {
+        min-width: min(100%, 240px);
     }
 }
 /* =====================================
@@ -2004,6 +2014,7 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
    PAINEL CORPORATIVO DE FUNCIONÁRIOS (PERFIL)
    ========================================================= */
 #painel-funcionarios {
+    width: 100%;
     max-width: 1200px;
     margin: 0 auto;
     padding: 24px 20px 48px;
@@ -2097,7 +2108,7 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
 /* Grelha Principal */
 .perfil-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
     gap: 24px;
     margin-bottom: 32px;
 }
@@ -2402,7 +2413,10 @@ h1.user-name, h2.company-name, h3 {
 /* Gráfico de Rentabilidade */
 .card-chart {
     grid-column: 1 / -1; /* Ocupa a largura total da grelha */
+    min-width: 0;
 }
+
+.card-chart canvas { max-width: 100%; }
 
 /* Botões Globais */
 .btn-dara-primary {
@@ -2665,6 +2679,7 @@ h1.user-name, h2.company-name, h3 {
 }
 .pedro-compositor-pilula {
     flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     padding: 6px 10px 6px 26px;
@@ -2679,6 +2694,7 @@ h1.user-name, h2.company-name, h3 {
 }
 .pedro-compositor input::placeholder { color: rgba(253, 248, 236, 0.85); }
 .pedro-compositor-btn {
+    flex: none;
     width: 48px;
     height: 48px;
     display: grid;

@@ -66,6 +66,7 @@ def escolher_perfil(request):
             return redirect('area_dono')
 
         elif perfil == 'funcionario':
+            request.session['perfil'] = 'funcionario'
             return redirect('cadastro_funcionario')
 
     return redirect('home')
@@ -82,17 +83,18 @@ def area_dono(request):
             nome_completo = user_form.cleaned_data['nome_completo']
             telefone = user_form.cleaned_data['telefone']
 
-            user = User.objects.create_user(
-                username=email,
-                email=email,
-                password=senha,
-                first_name=nome_completo
-            )
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    username=email,
+                    email=email,
+                    password=senha,
+                    first_name=nome_completo
+                )
 
-            empresa = empresa_form.save(commit=False)
-            empresa.telefone = telefone
-            empresa.save()
-            empresa.donos.add(user)
+                empresa = empresa_form.save(commit=False)
+                empresa.telefone = telefone
+                empresa.save()
+                empresa.donos.add(user)
 
             login(request, user)
 
@@ -198,7 +200,8 @@ def area_funcionario(request):
 
 
 def about(request):
-    exibir_pilares = request.session.get('questionario_preenchido', False)
+    empresa = _empresa_do_usuario(request.user) if request.user.is_authenticated else None
+    exibir_pilares = empresa is not None and empresa.questionario_respondido
     return render(request, "core/about.html", {'exibir_pilares': exibir_pilares})
 
 
@@ -374,6 +377,7 @@ def pilares(request):
 
     context = {
         'pode_editar': (empresa is not None and not eh_funcionario),
+        'empresa': empresa,
     }
 
     for nome_pilar, acoes in pilares_acoes.items():
@@ -427,6 +431,61 @@ def trocar_perfil(request):
 @login_required(login_url='entrar')
 def perfil(request):
     eh_funcionario = hasattr(request.user, 'perfil_funcionario') and request.user.perfil_funcionario is not None
+    perfil_usuario = getattr(request.user, 'perfil_usuario', None)
+
+    # =======================================================================
+    # FOTO DO USUÁRIO (dono ou colaborador)
+    # =======================================================================
+    if request.method == 'POST' and 'foto' in request.FILES:
+        if perfil_usuario is None:
+            perfil_usuario, _ = PerfilUsuario.objects.get_or_create(usuario=request.user)
+        nome_antigo = perfil_usuario.foto.name if perfil_usuario.foto else None
+        foto_form = FotoPerfilForm(request.POST, request.FILES, instance=perfil_usuario)
+        if foto_form.is_valid():
+            foto_form.save()
+            # Apaga do disco a foto substituída
+            if nome_antigo and nome_antigo != perfil_usuario.foto.name:
+                perfil_usuario.foto.storage.delete(nome_antigo)
+            messages.success(request, 'Foto de perfil atualizada!')
+        else:
+            messages.error(request, 'Não foi possível salvar a foto. Use uma imagem de até 5 MB.')
+        return redirect('perfil')
+
+    if request.method == 'POST' and 'remover_foto_perfil' in request.POST:
+        if perfil_usuario and perfil_usuario.foto:
+            perfil_usuario.foto.delete(save=True)
+            messages.success(request, 'Foto de perfil removida.')
+        return redirect('perfil')
+
+    # =======================================================================
+    # FOTO DA EMPRESA (somente dono: só ele aparece em user.empresas)
+    # =======================================================================
+    empresa_do_dono = None if eh_funcionario else request.user.empresas.first()
+
+    if request.method == 'POST' and 'logo' in request.FILES:
+        if not empresa_do_dono:
+            messages.error(request, 'Apenas o dono da empresa pode alterar a foto da empresa.')
+            return redirect('perfil')
+        # Guarda o nome antigo ANTES de validar: o form já troca o arquivo no instance
+        nome_antigo = empresa_do_dono.logo.name if empresa_do_dono.logo else None
+        logo_form = FotoEmpresaForm(request.POST, request.FILES, instance=empresa_do_dono)
+        if logo_form.is_valid():
+            logo_form.save()
+            # Apaga do disco a foto substituída
+            if nome_antigo and nome_antigo != empresa_do_dono.logo.name:
+                empresa_do_dono.logo.storage.delete(nome_antigo)
+            messages.success(request, 'Foto da empresa atualizada!')
+        else:
+            messages.error(request, 'Não foi possível salvar a foto da empresa. Use uma imagem de até 5 MB.')
+        return redirect('perfil')
+
+    if request.method == 'POST' and 'remover_logo' in request.POST:
+        if empresa_do_dono and empresa_do_dono.logo:
+            empresa_do_dono.logo.delete(save=True)
+            messages.success(request, 'Foto da empresa removida.')
+        else:
+            messages.error(request, 'Apenas o dono da empresa pode remover a foto da empresa.')
+        return redirect('perfil')
 
     # =======================================================================
     # PERFIL DO FUNCIONÁRIO (abre core/area_funcionario.html no botão Perfil)
@@ -497,6 +556,7 @@ def perfil(request):
             'usuario': request.user,
             'funcionario': funcionario,
             'empresa': empresa,
+            'perfil_usuario': perfil_usuario,
             'total_metas': total_metas,
             'metas_cumpridas': metas_cumpridas,
             'percentual_metas': percentual_metas,
@@ -510,7 +570,7 @@ def perfil(request):
     # =======================================================================
     # PERFIL DO GESTOR (core/perfil.html)
     # =======================================================================
-    empresa = request.user.empresas.first()
+    empresa = empresa_do_dono
     aba_ativa = request.GET.get('aba', 'visao_geral')
 
     doc_form = DocumentoForm()
@@ -640,6 +700,7 @@ def perfil(request):
     context = {
         'usuario': request.user,
         'empresa': empresa,
+        'perfil_usuario': perfil_usuario,
         'aba_ativa': aba_ativa,
         'doc_form': doc_form,
         'documentos': documentos,
@@ -706,13 +767,22 @@ def _eh_gerente(usuario):
     )
 
 
-def _garantir_pedro(usuario):
-    """Todo usuário tem o seu chat com o Pedro."""
-    if not Conversa.objects.filter(
-        tipo=Conversa.TIPO_PEDRO, participantes=usuario
-    ).exists():
-        pedro = Conversa.objects.create(tipo=Conversa.TIPO_PEDRO, nome='Pedro')
-        pedro.participantes.add(usuario)
+@transaction.atomic
+def _garantir_pedro(request):
+    usuario = User.objects.select_for_update().get(pk=request.user.pk)
+    conversa = usuario.conversas.filter(tipo=Conversa.TIPO_PEDRO).order_by('pk').first()
+    if conversa is None:
+        conversa = Conversa.objects.create(tipo=Conversa.TIPO_PEDRO, nome='Pedro')
+        conversa.participantes.add(usuario)
+
+    for item in request.session.pop('pedro_historico', []):
+        mensagem = conversa.mensagens.create(
+            autor=usuario if item['autor'] == 'usuario' else None,
+            texto=item['texto'],
+        )
+        if item.get('hora'):
+            conversa.mensagens.filter(pk=mensagem.pk).update(criada_em=item['hora'])
+    return conversa
 
 
 def _hora_curta(momento):
@@ -740,7 +810,7 @@ def _previa(mensagem):
 
 @login_required(login_url='entrar')
 def conversas(request):
-    _garantir_pedro(request.user)
+    _garantir_pedro(request)
 
     itens = []
     for conversa in request.user.conversas.all():
@@ -841,26 +911,27 @@ def _responder_pedro(request, conversa):
         messages.error(request, PEDRO_MSG_LIMITE)
         return
 
-    Mensagem.objects.create(conversa=conversa, autor=request.user, texto=texto)
+    try:
+        _salvar_resposta_pedro(request.user, conversa, texto)
+    except pedro.PedroIndisponivel as erro:
+        conversa.mensagens.create(autor=request.user, texto=texto)
+        messages.error(request, str(erro))
 
-    # Histórico em ordem cronológica, como o Pedro espera
+
+def _salvar_resposta_pedro(usuario, conversa, texto):
     ultimas = list(
         conversa.mensagens.exclude(texto='')
-        .order_by('-criada_em', '-id')[:PEDRO_MAX_HISTORICO]
+        .order_by('-criada_em', '-id')[:PEDRO_MAX_HISTORICO - 1]
     )
     historico = [
         {'autor': 'usuario' if m.autor_id else 'pedro', 'texto': m.texto}
         for m in reversed(ultimas)
     ]
-
-    try:
-        resposta = pedro.perguntar(historico, pedro.montar_contexto(request.user))
-    except pedro.PedroIndisponivel as erro:
-        messages.error(request, str(erro))
-        return
-
-    # O campo texto tem limite de 1000 caracteres, como nas mensagens dos grupos
-    Mensagem.objects.create(conversa=conversa, autor=None, texto=resposta[:1000])
+    historico.append({'autor': 'usuario', 'texto': texto})
+    resposta = pedro.perguntar(historico, pedro.montar_contexto(usuario))
+    with transaction.atomic():
+        conversa.mensagens.create(autor=usuario, texto=texto)
+        return conversa.mensagens.create(texto=resposta)
 
 
 @login_required(login_url='entrar')
@@ -888,12 +959,15 @@ def conversa_detalhe(request, pk):
         for m in conversa.mensagens.select_related('autor')
     ]
 
-    return render(request, 'core/conversa.html', {
+    contexto = {
         'conversa': conversa,
         'eh_pedro': eh_pedro,
         'mensagens': mensagens,
-        'total_integrantes': conversa.participantes.count(),
-    })
+    }
+    if request.GET.get('atualizar') == '1':
+        return render(request, 'core/conversa.html#mensagens_chat', contexto)
+    contexto['total_integrantes'] = conversa.participantes.count()
+    return render(request, 'core/conversa.html', contexto)
 
 
 @login_required(login_url='entrar')
@@ -1027,8 +1101,17 @@ def pedro_chat(request):
     else:
         voltar = reverse('home')
 
+    conversa = _garantir_pedro(request)
+    historico = [
+        {
+            'autor': 'usuario' if item.autor_id else 'pedro',
+            'texto': item.texto,
+            'hora': item.criada_em.isoformat(),
+        }
+        for item in conversa.mensagens.all()
+    ]
     return render(request, 'core/pedro_chat.html', {
-        'historico': request.session.get('pedro_historico', []),
+        'historico': historico,
         'pergunta_inicial': pergunta_inicial,
         'voltar': voltar,
     })
@@ -1057,26 +1140,17 @@ def pedro_perguntar(request):
     if _limite_pedro_esgotado(request.user):
         return JsonResponse({'erro': PEDRO_MSG_LIMITE}, status=429)
 
-    historico = request.session.get('pedro_historico', [])
-    agora = timezone.now().isoformat()
-    pergunta = {'autor': 'usuario', 'texto': mensagem, 'hora': agora}
-
     try:
-        resposta = pedro.perguntar(
-            historico[-(PEDRO_MAX_HISTORICO - 1):] + [pergunta],
-            pedro.montar_contexto(request.user),
-        )
+        resposta = _salvar_resposta_pedro(request.user, _garantir_pedro(request), mensagem)
     except pedro.PedroIndisponivel as erro:
         return JsonResponse({'erro': str(erro)}, status=503)
 
-    resposta_msg = {'autor': 'pedro', 'texto': resposta, 'hora': timezone.now().isoformat()}
-    request.session['pedro_historico'] = (historico + [pergunta, resposta_msg])[-PEDRO_MAX_HISTORICO:]
-
-    return JsonResponse({'resposta': resposta, 'hora': resposta_msg['hora']})
+    return JsonResponse({'resposta': resposta.texto, 'hora': resposta.criada_em.isoformat()})
 
 
 @require_POST
 @login_required(login_url='entrar')
 def pedro_limpar(request):
     request.session.pop('pedro_historico', None)
+    _garantir_pedro(request).mensagens.all().delete()
     return redirect('pedro_chat')
