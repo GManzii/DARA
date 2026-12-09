@@ -3,12 +3,29 @@
 {% block title %}Perfil{% endblock %}
 
 {% block content %}
-<div class="perfil-grid">
+<!-- PAINEL 1: VISÃO GERAL DO PERFIL -->
+<div class="perfil-grid" id="painel-resumo">
 
     <!-- 1. Card do Perfil do Utilizador -->
     <section class="card card-user-profile">
-        <div class="avatar-circle">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        <div class="avatar-coluna">
+            <form method="post" enctype="multipart/form-data" class="avatar-form" title="Clique para trocar a foto">
+                {% csrf_token %}
+                <label class="avatar-circle avatar-editavel" for="foto-perfil">
+                    {% if perfil_usuario.foto %}
+                        <img src="{{ perfil_usuario.foto.url }}" alt="Foto de {{ usuario.first_name|default:usuario.username }}">
+                    {% else %}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                    {% endif %}
+                    <input type="file" name="foto" id="foto-perfil" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="this.form.submit()">
+                </label>
+            </form>
+            {% if perfil_usuario.foto %}
+                <form method="post" class="foto-remover-form">
+                    {% csrf_token %}
+                    <button type="submit" name="remover_foto_perfil" value="1" class="btn-remover-foto" onclick="return confirm('Remover sua foto de perfil?')">Remover foto</button>
+                </form>
+            {% endif %}
         </div>
         <div class="user-info">
             <span class="eyebrow">Seu perfil</span>
@@ -18,21 +35,44 @@
         </div>
     </section>
 
-    <!-- 2. Card da Empresa (Mostra o nome exato salvo) -->
+    <!-- 2. Card da Empresa -->
     <section class="card card-company">
-        <div class="company-info">
-            <span class="eyebrow">Sua empresa</span>
+        <div class="company-identidade">
             {% if empresa and empresa.nome_empresa %}
-                <h2 class="company-name">{{ empresa.nome_empresa }}</h2>
-                <p class="company-status">Em evolução sustentável</p>
-            {% else %}
-                <h2 class="company-name">Sem empresa vinculada</h2>
-                <p class="company-status">Preencha o questionário para cadastrar sua empresa.</p>
+                <div class="empresa-foto-coluna">
+                    <form method="post" enctype="multipart/form-data" class="empresa-form" title="Clique para trocar a foto da empresa">
+                        {% csrf_token %}
+                        <label class="empresa-foto empresa-editavel" for="logo-empresa">
+                            {% if empresa.logo %}
+                                <img src="{{ empresa.logo.url }}" alt="Foto de {{ empresa.nome_empresa }}">
+                            {% else %}
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 9h.01M15 9h.01M9 13h.01M15 13h.01M9 17h6"/></svg>
+                            {% endif %}
+                            <input type="file" name="logo" id="logo-empresa" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="this.form.submit()">
+                        </label>
+                    </form>
+                    {% if empresa.logo %}
+                        <form method="post" class="foto-remover-form">
+                            {% csrf_token %}
+                            <button type="submit" name="remover_logo" value="1" class="btn-remover-foto" onclick="return confirm('Remover a foto da empresa?')">Remover foto</button>
+                        </form>
+                    {% endif %}
+                </div>
             {% endif %}
+            <div class="company-info">
+                <span class="eyebrow">Sua empresa</span>
+                {% if empresa and empresa.nome_empresa %}
+                    <h2 class="company-name">{{ empresa.nome_empresa }}</h2>
+                    <p class="company-status">Em evolução sustentável</p>
+                {% else %}
+                    <h2 class="company-name">Sem empresa vinculada</h2>
+                    <p class="company-status">Preencha o questionário para cadastrar sua empresa.</p>
+                {% endif %}
+            </div>
         </div>
         <div class="badge-level">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
-            <span class="level-text">Nível 2</span>
+            <span class="level-text">Nível {{ nivel_esg|default:1 }}</span>
         </div>
     </section>
 
@@ -40,17 +80,17 @@
     <section class="card card-esg-goals">
         <div class="goals-header">
             <h3>Metas ESG cumpridas</h3>
-            <span class="goals-count"><strong>{{ metas_cumpridas|default:20 }}</strong> / {{ total_metas|default:30 }}</span>
+            <span class="goals-count"><strong>{{ metas_cumpridas }}</strong> / {{ total_metas }}</span>
         </div>
         <div class="progress-bar-container">
-            <div class="progress-bar" style="width: 67%;"></div>
+            <div class="progress-bar" style="width: {{ percentual_metas }}%;"></div>
         </div>
-        <p class="progress-subtitle">Você concluiu 67% das metas deste ciclo.</p>
+        <p class="progress-subtitle">Você concluiu {{ percentual_metas }}% das metas deste ciclo.</p>
     </section>
 
     <!-- 4. Lista de Atalhos e Métricas Dinâmicas -->
     <section class="card card-stats-list">
-        <a href="{% url 'area_funcionario' %}" class="stat-item">
+        <a href="javascript:void(0);" onclick="alternarPainel('funcionarios'); return false;" class="stat-item">
             <span class="stat-label">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg>
                 Funcionários cadastrados
@@ -58,7 +98,7 @@
             <span class="stat-value">{{ total_funcionarios|default:0 }} &rarr;</span>
         </a>
 
-        <a href="#" class="stat-item">
+        <a href="javascript:void(0);" onclick="alternarPainel('documentos'); return false;" class="stat-item">
             <span class="stat-label">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>
                 Documentos e relatórios
@@ -74,21 +114,794 @@
             <span class="stat-value">{{ total_metas|default:0 }} &rarr;</span>
         </a>
 
-        <a href="#" class="stat-item">
+        <a href="{% url 'comunidade_feed' %}" class="stat-item">
             <span class="stat-label">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 Suas comunidades
             </span>
             <span class="stat-value">{{ total_comunidades|default:0 }} &rarr;</span>
         </a>
+
+        <a href="javascript:void(0);" onclick="alternarPainel('financeiro'); return false;" class="stat-item">
+            <span class="stat-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                Rentabilidade ESG
+            </span>
+            <span class="stat-value">{% if rentabilidade.tem_dados_reais %}Real{% else %}Configurar{% endif %} &rarr;</span>
+        </a>
     </section>
 
     <!-- 5. Gráfico de Rentabilidade -->
     <section class="card card-chart">
-        <span class="eyebrow">Últimos 6 anos</span>
-        <h3>Rentabilidade com aplicação de ESG</h3>
-        <div class="chart-placeholder">Gráfico em breve</div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
+            <div>
+                <span class="eyebrow">Últimos 6 anos</span>
+                <h3>Rentabilidade com aplicação de ESG</h3>
+            </div>
+            <button type="button" class="btn-dara-outline" onclick="alternarPainel('financeiro')">
+                {% if rentabilidade.tem_dados_reais %}Editar dados financeiros{% else %}+ Informar dados reais{% endif %}
+            </button>
+        </div>
+        <div class="rentabilidade-wrapper" style="padding: 16px; background-color: #f8f5ec; border-radius: 14px; border: 1px solid #e7e0ce; margin-top: 16px;">
+            <div style="position: relative; height: 250px; width: 100%;">
+                <canvas id="graficoRentabilidadeProfissional"></canvas>
+            </div>
+        </div>
     </section>
 
 </div>
+
+<!-- PAINEL 2: REPOSITÓRIO CORPORATIVO DE DOCUMENTOS ESG -->
+<div id="painel-documentos" style="display: none;">
+
+    <div class="docs-topbar">
+        <div>
+            <span class="eyebrow">Governança &amp; Compliance</span>
+            <h2>Repositório de Documentos e Contratos</h2>
+            <p>Centralize contratos, políticas internas, licenças e evidências auditáveis de práticas ESG.</p>
+        </div>
+        <div class="docs-actions-top">
+            <button type="button" class="btn-dara-outline" onclick="alternarPainel('resumo')">
+                &larr; Voltar ao Perfil
+            </button>
+            <button type="button" class="btn-dara-primary" onclick="toggleDrawer('drawer-upload')">
+                + Novo Documento
+            </button>
+        </div>
+    </div>
+
+    <!-- Indicadores Rápidos (KPIs) -->
+    <div class="docs-kpi-grid">
+        <div class="doc-kpi-card">
+            <span class="doc-kpi-label">Acervo Total</span>
+            <div class="doc-kpi-value">{{ total_documentos }}</div>
+            <span class="doc-kpi-sub">Arquivos registrados</span>
+        </div>
+        <div class="doc-kpi-card">
+            <span class="doc-kpi-label">Em Conformidade</span>
+            <div class="doc-kpi-value">{{ docs_vigentes }}</div>
+            <span class="doc-kpi-sub">Vigentes e ativos</span>
+        </div>
+        <div class="doc-kpi-card alerta">
+            <span class="doc-kpi-label">Atenção / Validade</span>
+            <div class="doc-kpi-value">{{ docs_alerta }}</div>
+            <span class="doc-kpi-sub">Vencidos ou &le; 30 dias</span>
+        </div>
+        <div class="doc-kpi-card">
+            <span class="doc-kpi-label">Cobertura ESG</span>
+            <div class="doc-kpi-value" style="font-size: 18px; padding-top: 6px;">
+                E: {{ count_e }} &nbsp;|&nbsp; S: {{ count_s }} &nbsp;|&nbsp; G: {{ count_g }}
+            </div>
+            <span class="doc-kpi-sub">Distribuição por pilar</span>
+        </div>
+    </div>
+
+    <!-- Gaveta de Upload de Novo Documento -->
+    <div id="drawer-upload" class="doc-upload-drawer {% if doc_form.errors %}aberto{% endif %}">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 style="color: #33482b; margin: 0;">Registrar Nova Evidência ou Contrato</h3>
+            <button type="button" onclick="toggleDrawer('drawer-upload')" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #6b685f;">&times;</button>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="enviar_documento" value="1">
+
+            <div class="doc-form-row-3">
+                <div class="doc-form-group">
+                    <label for="id_codigo_referencia">Código Interno</label>
+                    {{ doc_form.codigo_referencia }}
+                </div>
+                <div class="doc-form-group">
+                    <label for="id_titulo">Título Oficial do Documento *</label>
+                    {{ doc_form.titulo }}
+                </div>
+                <div class="doc-form-group">
+                    <label for="id_pilar">Pilar ESG *</label>
+                    {{ doc_form.pilar }}
+                </div>
+            </div>
+
+            <div class="doc-form-row-2">
+                <div class="doc-form-group">
+                    <label for="id_tipo">Categoria *</label>
+                    {{ doc_form.tipo }}
+                </div>
+                <div class="doc-form-group">
+                    <label for="id_status">Status de Governança</label>
+                    {{ doc_form.status }}
+                </div>
+                <div class="doc-form-group">
+                    <label for="id_data_validade">Data de Validade (opcional)</label>
+                    {{ doc_form.data_validade }}
+                </div>
+            </div>
+
+            <div class="doc-form-group" style="margin-bottom: 14px;">
+                <label for="id_observacoes">Resumo Executivo / Escopo</label>
+                {{ doc_form.observacoes }}
+            </div>
+
+            <div class="doc-form-group" style="margin-bottom: 18px;">
+                <label for="id_arquivo">Arquivo (PDF, DOCX, XLSX, PNG/JPG) *</label>
+                {{ doc_form.arquivo }}
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn-dara-primary">Salvar no Repositório</button>
+                <button type="button" class="btn-dara-outline" onclick="toggleDrawer('drawer-upload')">Cancelar</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Card Principal com Busca, Filtros e Tabela -->
+    <section class="card">
+        <div class="docs-toolbar">
+            <div class="docs-search-box">
+                <input type="text" id="busca-docs" onkeyup="aplicarFiltrosDocs()" placeholder="Buscar por título, código ou resumo...">
+            </div>
+
+            <div class="docs-filter-group" id="filtros-tipo">
+                <button type="button" class="doc-chip ativo" onclick="selecionarTipo('TODOS', this)">Todos</button>
+                <button type="button" class="doc-chip" onclick="selecionarTipo('CONTRATO', this)">Contratos</button>
+                <button type="button" class="doc-chip" onclick="selecionarTipo('PRATICA', this)">Práticas</button>
+                <button type="button" class="doc-chip" onclick="selecionarTipo('POLITICA', this)">Políticas</button>
+                <button type="button" class="doc-chip" onclick="selecionarTipo('LICENCA', this)">Licenças</button>
+                <button type="button" class="doc-chip" onclick="selecionarTipo('RELATORIO', this)">Relatórios</button>
+            </div>
+
+            <div class="docs-filter-group" id="filtros-pilar">
+                <button type="button" class="doc-chip ativo" onclick="selecionarPilar('TODOS', this)">E+S+G</button>
+                <button type="button" class="doc-chip" onclick="selecionarPilar('E', this)">Ambiental (E)</button>
+                <button type="button" class="doc-chip" onclick="selecionarPilar('S', this)">Social (S)</button>
+                <button type="button" class="doc-chip" onclick="selecionarPilar('G', this)">Governança (G)</button>
+            </div>
+        </div>
+
+        {% if documentos %}
+            <div class="docs-table-wrap">
+                <table class="docs-table">
+                    <thead>
+                        <tr>
+                            <th>Documento / Referência</th>
+                            <th>Categoria</th>
+                            <th>Pilar</th>
+                            <th>Vigência / Status</th>
+                            <th>Auditoria</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for doc in documentos %}
+                            <tr class="doc-row"
+                                data-tipo="{{ doc.tipo }}"
+                                data-pilar="{{ doc.pilar }}"
+                                data-busca="{{ doc.titulo|lower }} {{ doc.codigo_referencia|lower }} {{ doc.observacoes|lower }}">
+                                <td>
+                                    <div>
+                                        <span class="file-ext-badge">{{ doc.extensao }}</span>
+                                        {% if doc.codigo_referencia %}
+                                            <small style="color: #c86428; font-weight: 700;">[{{ doc.codigo_referencia }}]</small>
+                                        {% endif %}
+                                        <strong style="color: #2c2c2c;">{{ doc.titulo }}</strong>
+                                    </div>
+                                    {% if doc.observacoes %}
+                                        <div style="font-size: 12.5px; color: #6b685f; margin-top: 4px; max-width: 380px;">
+                                            {{ doc.observacoes|truncatechars:95 }}
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td>{{ doc.get_tipo_display }}</td>
+                                <td>
+                                    <span class="pilar-pill pilar-{{ doc.pilar }}">{{ doc.get_pilar_display }}</span>
+                                </td>
+                                <td>
+                                    {% if doc.status_validade == 'vencido' %}
+                                        <span class="validade-badge val-vencido">Vencido ({{ doc.data_validade|date:"d/m/Y" }})</span>
+                                    {% elif doc.status_validade == 'atencao' %}
+                                        <span class="validade-badge val-atencao">Vence em {{ doc.data_validade|date:"d/m/Y" }}</span>
+                                    {% elif doc.status_validade == 'vigente' %}
+                                        <span class="validade-badge val-vigente">Vigente até {{ doc.data_validade|date:"d/m/Y" }}</span>
+                                    {% else %}
+                                        <span class="validade-badge val-permanente">{{ doc.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <small style="color: #6b685f; display: block;">{{ doc.data_envio|date:"d/m/Y" }} &bull; {{ doc.tamanho_formatado }}</small>
+                                    <small style="color: #8c877c;">Por {{ doc.enviado_por.username|default:"Sistema" }}</small>
+                                </td>
+                                <td>
+                                    <div class="doc-row-actions">
+                                        <a href="{{ doc.arquivo.url }}" target="_blank" class="doc-link-abrir">Abrir</a>
+                                        <a href="{{ doc.arquivo.url }}" download class="doc-link-baixar">Baixar</a>
+                                        <a href="{% url 'excluir_documento' doc.id %}" onclick="return confirm('Deseja realmente excluir este documento do repositório?');" class="doc-link-excluir">Excluir</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 36px 16px;">
+                <p style="color: #33482b; font-weight: 600; font-size: 16px; margin-bottom: 6px;">Nenhum documento ou contrato registrado</p>
+                <p style="color: #6b685f; font-size: 14px; margin-bottom: 18px;">Clique em <strong>+ Novo Documento</strong> acima para adicionar políticas, licenças ou evidências ESG.</p>
+                <button type="button" class="btn-dara-primary" onclick="toggleDrawer('drawer-upload')">+ Adicionar Primeiro Documento</button>
+            </div>
+        {% endif %}
+    </section>
+
+</div>
+
+<!-- PAINEL 3: GESTÃO CORPORATIVA DE FUNCIONÁRIOS -->
+<div id="painel-funcionarios" style="display: none;">
+
+    <div class="docs-topbar">
+        <div>
+            <span class="eyebrow">Pilar Social &amp; Engajamento</span>
+            <h2>Funcionários Cadastrados</h2>
+            <p>Gerencie o acesso da equipe, acompanhe adesões e compartilhe o código de convite da empresa.</p>
+        </div>
+        <div class="docs-actions-top">
+            <button type="button" class="btn-dara-outline" onclick="alternarPainel('resumo')">
+                &larr; Voltar ao Perfil
+            </button>
+            <button type="button" class="btn-dara-primary" onclick="toggleDrawer('drawer-funcionario')">
+                + Novo Funcionário
+            </button>
+        </div>
+    </div>
+
+    <!-- Banner de Código de Convite da Empresa -->
+    {% if empresa and empresa.codigo_convite %}
+    <div class="invite-banner-card">
+        <div class="invite-banner-info">
+            <h3>Código de Convite Corporativo</h3>
+            <p>Compartilhe este código para que seus colaboradores criem suas próprias contas vinculadas à <strong>{{ empresa.nome_empresa }}</strong>.</p>
+        </div>
+        <div class="invite-code-box">
+            <span class="invite-code-text" id="codigo-convite-texto">{{ empresa.codigo_convite }}</span>
+            <button type="button" class="btn-copy-code" id="btn-copiar-convite" onclick="copiarCodigoConvite()">
+                Copiar Código
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- KPIs da Equipe -->
+    <div class="docs-kpi-grid">
+        <div class="doc-kpi-card">
+            <span class="doc-kpi-label">Equipe Cadastrada</span>
+            <div class="doc-kpi-value">{{ total_funcionarios }}</div>
+            <span class="doc-kpi-sub">Colaboradores vinculados</span>
+        </div>
+        <div class="doc-kpi-card">
+            <span class="doc-kpi-label">Contas Ativas</span>
+            <div class="doc-kpi-value">{{ funcionarios_ativos }}</div>
+            <span class="doc-kpi-sub">Com acesso liberado</span>
+        </div>
+        <div class="doc-kpi-card alerta">
+            <span class="doc-kpi-label">Novos (30 dias)</span>
+            <div class="doc-kpi-value">{{ funcionarios_recentes }}</div>
+            <span class="doc-kpi-sub">Adesões recentes</span>
+        </div>
+        <div class="doc-kpi-card">
+            <span class="doc-kpi-label">Porte Declarado</span>
+            <div class="doc-kpi-value" style="font-size: 18px; padding-top: 6px;">
+                {{ empresa.get_numero_funcionarios_display|default:"—" }}
+            </div>
+            <span class="doc-kpi-sub">Faixa operacional</span>
+        </div>
+    </div>
+
+    <!-- Gaveta de Cadastro Direto de Funcionário -->
+    <div id="drawer-funcionario" class="doc-upload-drawer {% if func_form.errors %}aberto{% endif %}">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 style="color: #33482b; margin: 0;">Cadastrar Novo Colaborador</h3>
+            <button type="button" onclick="toggleDrawer('drawer-funcionario')" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #6b685f;">&times;</button>
+        </div>
+
+        {% if func_form.errors %}
+            <div style="background: #fdecea; color: #b71c1c; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 13px;">
+                {{ func_form.errors }}
+            </div>
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="cadastrar_funcionario" value="1">
+
+            <div class="doc-form-row-2">
+                <div class="doc-form-group">
+                    <label for="id_nome_completo">Nome Completo *</label>
+                    {{ func_form.nome_completo }}
+                </div>
+                <div class="doc-form-group">
+                    <label for="id_email">E-mail de Acesso *</label>
+                    {{ func_form.email }}
+                </div>
+                <div class="doc-form-group">
+                    <label for="id_senha">Senha Provisória *</label>
+                    {{ func_form.senha }}
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 16px;">
+                <button type="submit" class="btn-dara-primary">Criar Acesso do Colaborador</button>
+                <button type="button" class="btn-dara-outline" onclick="toggleDrawer('drawer-funcionario')">Cancelar</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Card de Listagem da Equipe -->
+    <section class="card">
+        <div class="docs-toolbar">
+            <div class="docs-search-box">
+                <input type="text" id="busca-funcionarios" onkeyup="filtrarFuncionarios()" placeholder="Buscar colaborador por nome ou e-mail...">
+            </div>
+            <div style="font-size: 13px; color: #6b685f;">
+                Total exibido: <strong>{{ total_funcionarios }}</strong> colaborador(es)
+            </div>
+        </div>
+
+        {% if funcionarios %}
+            <div class="docs-table-wrap">
+                <table class="docs-table">
+                    <thead>
+                        <tr>
+                            <th>Colaborador</th>
+                            <th>Data de Cadastro</th>
+                            <th>Último Acesso</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for func in funcionarios %}
+                            <tr class="func-row"
+                                data-busca="{{ func.usuario.get_full_name|lower }} {{ func.usuario.email|lower }}">
+                                <td>
+                                    <div class="func-user-cell">
+                                        <div class="func-avatar-mini">
+                                            {{ func.usuario.first_name|default:func.usuario.username|slice:":1"|upper }}
+                                        </div>
+                                        <div>
+                                            <strong style="color: #2c2c2c;">{{ func.usuario.get_full_name|default:func.usuario.username }}</strong><br>
+                                            <small style="color: #6b685f;">{{ func.usuario.email }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ func.data_cadastro|date:"d/m/Y" }}</td>
+                                <td>
+                                    {% if func.usuario.last_login %}
+                                        {{ func.usuario.last_login|date:"d/m/Y H:i" }}
+                                    {% else %}
+                                        <small style="color: #8c877c;">Aguardando 1º acesso</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if func.usuario.is_active %}
+                                        <span class="validade-badge val-vigente">Ativo</span>
+                                    {% else %}
+                                        <span class="validade-badge val-vencido">Inativo</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'remover_funcionario' func.id %}"
+                                       onclick="return confirm('Deseja realmente remover o acesso deste colaborador?');"
+                                       class="doc-link-excluir">
+                                        Remover acesso
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 36px 16px;">
+                <p style="color: #33482b; font-weight: 600; font-size: 16px; margin-bottom: 6px;">Nenhum funcionário cadastrado ainda</p>
+                <p style="color: #6b685f; font-size: 14px; margin-bottom: 18px;">Cadastre diretamente pelo botão acima ou envie o código <strong>{{ empresa.codigo_convite }}</strong> para sua equipe.</p>
+                <button type="button" class="btn-dara-primary" onclick="toggleDrawer('drawer-funcionario')">+ Cadastrar Primeiro Colaborador</button>
+            </div>
+        {% endif %}
+    </section>
+
+</div>
+
+<!-- PAINEL 4: DADOS FINANCEIROS & RENTABILIDADE ESG -->
+<div id="painel-financeiro" style="display: none;">
+
+    <div class="docs-topbar">
+        <div>
+            <span class="eyebrow">Indicadores Financeiros Reais</span>
+            <h2>Rentabilidade &amp; Impacto ESG</h2>
+            <p>Informe os custos e receitas da operação para que o gráfico calcule o retorno real das <strong>{{ metas_cumpridas }}</strong> metas ESG concluídas.</p>
+        </div>
+        <div class="docs-actions-top">
+            <button type="button" class="btn-dara-outline" onclick="alternarPainel('resumo')">
+                &larr; Voltar ao Perfil
+            </button>
+        </div>
+    </div>
+
+    <!-- KPIs Financeiros -->
+    <div class="docs-kpi-grid">
+        <div class="doc-kpi-card">
+            <span class="doc-kpi-label">Faturamento Anual Base</span>
+            <div class="doc-kpi-value" style="font-size: 20px;">R$ {{ rentabilidade.faturamento_anual_base|floatformat:2 }}</div>
+            <span class="doc-kpi-sub">Projeção operacional sem ESG</span>
+        </div>
+        <div class="doc-kpi-card">
+            <span class="doc-kpi-label">Economia + Ganho ESG / Mês</span>
+            <div class="doc-kpi-value" style="font-size: 20px; color: #c45b2a;">+ R$ {{ rentabilidade.economia_mensal_total|floatformat:2 }}</div>
+            <span class="doc-kpi-sub">Retorno mensal das metas ativas</span>
+        </div>
+        <div class="doc-kpi-card">
+            <span class="doc-kpi-label">Impacto ESG / Ano</span>
+            <div class="doc-kpi-value" style="font-size: 20px; color: #2d3b25;">+ R$ {{ rentabilidade.ganho_anual_esg|floatformat:2 }}</div>
+            <span class="doc-kpi-sub">Ganho acumulado em 12 meses</span>
+        </div>
+        <div class="doc-kpi-card">
+            <span class="doc-kpi-label">Metas Gerando Retorno</span>
+            <div class="doc-kpi-value">{{ rentabilidade.detalhamento_ganhos|length }}</div>
+            <span class="doc-kpi-sub">De {{ metas_cumpridas }} práticas concluídas</span>
+        </div>
+    </div>
+
+    <!-- Card 1: Dados Operacionais Mensais -->
+    <section class="card" style="margin-bottom: 20px;">
+        <h3 style="color: #33482b; margin: 0 0 6px;">1. Dados Operacionais Mensais</h3>
+        <p style="color: #6b685f; font-size: 13.5px; margin: 0 0 18px;">
+            Preencha os valores médios mensais da empresa. O sistema aplica os percentuais de economia conforme cada prática ESG marcada na aba Pilares.
+        </p>
+
+        {% if fin_form.errors %}
+            <div style="background: #fdecea; color: #b71c1c; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 13px;">
+                {{ fin_form.errors }}
+            </div>
+        {% endif %}
+
+        <form method="POST" action="/perfil/?aba=financeiro">
+            {% csrf_token %}
+            <input type="hidden" name="salvar_dados_financeiros" value="1">
+
+            <div class="doc-form-row-2">
+                <div class="doc-form-group">
+                    <label for="{{ fin_form.faturamento_mensal.id_for_label }}">{{ fin_form.faturamento_mensal.label }}</label>
+                    {{ fin_form.faturamento_mensal }}
+                </div>
+                <div class="doc-form-group">
+                    <label for="{{ fin_form.custo_mensal_insumos.id_for_label }}">{{ fin_form.custo_mensal_insumos.label }}</label>
+                    {{ fin_form.custo_mensal_insumos }}
+                </div>
+                <div class="doc-form-group">
+                    <label for="{{ fin_form.custo_mensal_energia.id_for_label }}">{{ fin_form.custo_mensal_energia.label }}</label>
+                    {{ fin_form.custo_mensal_energia }}
+                </div>
+            </div>
+
+            <div class="doc-form-row-2" style="margin-top: 12px;">
+                <div class="doc-form-group">
+                    <label for="{{ fin_form.custo_mensal_agua.id_for_label }}">{{ fin_form.custo_mensal_agua.label }}</label>
+                    {{ fin_form.custo_mensal_agua }}
+                </div>
+                <div class="doc-form-group">
+                    <label for="{{ fin_form.custo_mensal_embalagens.id_for_label }}">{{ fin_form.custo_mensal_embalagens.label }}</label>
+                    {{ fin_form.custo_mensal_embalagens }}
+                </div>
+                <div class="doc-form-group">
+                    <label for="{{ fin_form.receita_extra_esg_mensal.id_for_label }}">{{ fin_form.receita_extra_esg_mensal.label }}</label>
+                    {{ fin_form.receita_extra_esg_mensal }}
+                </div>
+            </div>
+
+            <div class="doc-form-row-2" style="margin-top: 12px;">
+                <div class="doc-form-group">
+                    <label for="{{ fin_form.taxa_crescimento_anual.id_for_label }}">{{ fin_form.taxa_crescimento_anual.label }}</label>
+                    {{ fin_form.taxa_crescimento_anual }}
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap;">
+                <button type="submit" class="btn-dara-primary">Salvar Dados Operacionais</button>
+                <button type="button" class="btn-dara-outline" onclick="alternarPainel('resumo')">Ver Gráfico Atualizado</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Card 2: Histórico Anual Real (Últimos 6 anos) -->
+    <section class="card" style="margin-bottom: 20px;">
+        <h3 style="color: #33482b; margin: 0 0 6px;">2. Histórico Real por Ano (Opcional)</h3>
+        <p style="color: #6b685f; font-size: 13.5px; margin: 0 0 16px;">
+            Caso tenha balanços fechados dos últimos anos (em R$), informe abaixo. Os anos deixados em branco continuam sendo projetados automaticamente.
+        </p>
+
+        <form method="POST" action="/perfil/?aba=financeiro">
+            {% csrf_token %}
+            <input type="hidden" name="salvar_historico_anual" value="1">
+
+            <div class="docs-table-wrap">
+                <table class="docs-table">
+                    <thead>
+                        <tr>
+                            <th>Ano</th>
+                            <th>Faturamento Base / Sem ESG (R$)</th>
+                            <th>Resultado / Com ESG (R$)</th>
+                            <th>Origem no Gráfico</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in rentabilidade.linhas_historico %}
+                        <tr>
+                            <td><strong>{{ item.ano }}</strong></td>
+                            <td>
+                                <input type="number" step="0.01" min="0" name="sem_esg_{{ item.ano }}" value="{{ item.sem_esg }}" placeholder="Automático" style="max-width: 190px; padding: 7px 10px; border-radius: 8px; border: 1px solid #d8d0be;">
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" min="0" name="com_esg_{{ item.ano }}" value="{{ item.com_esg }}" placeholder="Automático" style="max-width: 190px; padding: 7px 10px; border-radius: 8px; border: 1px solid #d8d0be;">
+                            </td>
+                            <td>
+                                {% if item.origem == 'Informado' %}
+                                    <span class="validade-badge val-vigente">Informado</span>
+                                {% else %}
+                                    <span class="validade-badge val-permanente">Calculado</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top: 16px;">
+                <button type="submit" class="btn-dara-primary">Salvar Histórico Anual</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Card 3: Detalhamento do retorno por prática ESG -->
+    {% if rentabilidade.detalhamento_ganhos %}
+    <section class="card">
+        <h3 style="color: #33482b; margin: 0 0 12px;">3. Detalhamento do Retorno por Prática ESG Ativa</h3>
+        <div class="docs-table-wrap">
+            <table class="docs-table">
+                <thead>
+                    <tr>
+                        <th>Prática ESG Concluída</th>
+                        <th>Frente de Impacto</th>
+                        <th>Economia / Ganho Mensal</th>
+                        <th>Impacto Anual</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g in rentabilidade.detalhamento_ganhos %}
+                    <tr>
+                        <td><strong>{{ g.titulo }}</strong></td>
+                        <td>{{ g.categoria }}</td>
+                        <td>+ R$ {{ g.valor_mensal|floatformat:2 }}</td>
+                        <td style="color: #2d3b25; font-weight: 700;">+ R$ {{ g.valor_anual|floatformat:2 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
+</div>
+
+<script>
+    let filtroTipoAtual = 'TODOS';
+    let filtroPilarAtual = 'TODOS';
+
+    function alternarPainel(destino) {
+        document.getElementById('painel-resumo').style.display = (destino === 'resumo') ? '' : 'none';
+        document.getElementById('painel-documentos').style.display = (destino === 'documentos') ? 'block' : 'none';
+        document.getElementById('painel-funcionarios').style.display = (destino === 'funcionarios') ? 'block' : 'none';
+        document.getElementById('painel-financeiro').style.display = (destino === 'financeiro') ? 'block' : 'none';
+
+        if (destino === 'resumo') {
+            recarregarGraficoRentabilidade();
+        }
+    }
+
+    function toggleDrawer(drawerId) {
+        document.getElementById(drawerId).classList.toggle('aberto');
+    }
+
+    function copiarCodigoConvite() {
+        const codigo = document.getElementById('codigo-convite-texto').innerText.trim();
+        const btn = document.getElementById('btn-copiar-convite');
+        navigator.clipboard.writeText(codigo).then(() => {
+            btn.innerText = 'Copiado!';
+            setTimeout(() => { btn.innerText = 'Copiar Código'; }, 2000);
+        });
+    }
+
+    function selecionarTipo(tipo, btn) {
+        filtroTipoAtual = tipo;
+        document.querySelectorAll('#filtros-tipo .doc-chip').forEach(b => b.classList.remove('ativo'));
+        btn.classList.add('ativo');
+        aplicarFiltrosDocs();
+    }
+
+    function selecionarPilar(pilar, btn) {
+        filtroPilarAtual = pilar;
+        document.querySelectorAll('#filtros-pilar .doc-chip').forEach(b => b.classList.remove('ativo'));
+        btn.classList.add('ativo');
+        aplicarFiltrosDocs();
+    }
+
+    function aplicarFiltrosDocs() {
+        const termo = document.getElementById('busca-docs').value.toLowerCase().trim();
+        document.querySelectorAll('.doc-row').forEach(row => {
+            const bateTipo = (filtroTipoAtual === 'TODOS' || row.dataset.tipo === filtroTipoAtual);
+            const batePilar = (filtroPilarAtual === 'TODOS' || row.dataset.pilar === filtroPilarAtual);
+            const bateBusca = (!termo || row.dataset.busca.includes(termo));
+            row.style.display = (bateTipo && batePilar && bateBusca) ? '' : 'none';
+        });
+    }
+
+    function filtrarFuncionarios() {
+        const termo = document.getElementById('busca-funcionarios').value.toLowerCase().trim();
+        document.querySelectorAll('.func-row').forEach(row => {
+            row.style.display = (!termo || row.dataset.busca.includes(termo)) ? '' : 'none';
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const aba = "{{ aba_ativa }}";
+        if (aba === "documentos" || aba === "funcionarios" || aba === "financeiro") {
+            alternarPainel(aba);
+        }
+    });
+</script>
+
+<!-- Importação da biblioteca Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Script para desenhar e atualizar o gráfico de Rentabilidade -->
+<script>
+let graficoRentabilidadeInstancia = null;
+
+function recarregarGraficoRentabilidade() {
+    if (!graficoRentabilidadeInstancia) return;
+    fetch("{% url 'dados_rentabilidade_json' %}")
+        .then(resp => resp.ok ? resp.json() : null)
+        .then(dados => {
+            if (!dados) return;
+            graficoRentabilidadeInstancia.data.labels = dados.labels_anos;
+            graficoRentabilidadeInstancia.data.datasets[0].data = dados.valores_com_esg;
+            graficoRentabilidadeInstancia.data.datasets[1].data = dados.valores_sem_esg;
+            graficoRentabilidadeInstancia.update();
+        })
+        .catch(() => {});
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    const canvas = document.getElementById('graficoRentabilidadeProfissional');
+    if (!canvas) return; 
+    
+    const ctx = canvas.getContext('2d');
+
+    const gradientESG = ctx.createLinearGradient(0, 0, 0, 250);
+    gradientESG.addColorStop(0, 'rgba(45, 59, 37, 0.4)'); 
+    gradientESG.addColorStop(1, 'rgba(45, 59, 37, 0.0)');
+
+    graficoRentabilidadeInstancia = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ labels_anos|safe }},
+            datasets: [
+                {
+                    label: 'Com aplicação ESG (DaRa)',
+                    data: {{ valores_com_esg|safe }}, 
+                    borderColor: '#2d3b25', 
+                    backgroundColor: gradientESG,
+                    borderWidth: 3,
+                    pointBackgroundColor: '#c45b2a', 
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 7,
+                    fill: true,
+                    tension: 0.4 
+                },
+                {
+                    label: 'Sem ESG (Estimativa)',
+                    data: {{ valores_sem_esg|safe }},
+                    borderColor: '#a09d93', 
+                    borderWidth: 2,
+                    borderDash: [5, 5], 
+                    pointRadius: 0, 
+                    pointHitRadius: 10,
+                    fill: false,
+                    tension: 0.4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    align: 'end',
+                    labels: {
+                        usePointStyle: true, 
+                        boxWidth: 8,
+                        font: { family: "system-ui, -apple-system, sans-serif", size: 12, weight: '600' },
+                        color: '#4f4d46'
+                    }
+                },
+                tooltip: {
+                    backgroundColor: '#2d3b25',
+                    titleFont: { size: 13 },
+                    bodyFont: { size: 14, weight: 'bold' },
+                    padding: 12,
+                    cornerRadius: 8,
+                    displayColors: true,
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': R$ ' + context.parsed.y + ' mil';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    grid: {
+                        color: '#e5dec9',
+                        borderDash: [4, 4], 
+                        drawBorder: false
+                    },
+                    ticks: {
+                        color: '#6e6b62',
+                        font: { size: 11 },
+                        callback: function(value) {
+                            return 'R$ ' + value + 'k';
+                        }
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false, 
+                        drawBorder: false
+                    },
+                    ticks: {
+                        color: '#6e6b62',
+                        font: { size: 12, weight: '600' }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
 {% endblock %}

@@ -2,8 +2,10 @@ from django import forms
 from .models import Empresa, MensagemContato
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import AuthenticationForm
+from .models import Empresa, Funcionario, Documento,  MensagemContato, PerfilUsuario 
+from .models import DadosFinanceirosEmpresa
 
-# 1. Formulário para Fale Conosco 
+#Fale conosco
 class ContatoForm(forms.ModelForm):
     class Meta:
         model = MensagemContato
@@ -14,45 +16,8 @@ class ContatoForm(forms.ModelForm):
             'tipo': forms.Select(attrs={'class': 'form-select'}),
             'mensagem': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Escreva sua mensagem...'}),
         }
-# 2. Cadastro do dono
-class UsuarioDonoForm(forms.ModelForm):
-    nome_completo = forms.CharField(
-        max_length=150,
-        label="Nome Completo",
-        widget=forms.TextInput(attrs={'placeholder': 'Seu nome completo'})
-    )
-    telefone = forms.CharField(
-        max_length=20,
-        label="Telefone",
-        widget=forms.TextInput(attrs={'placeholder': '(xx) xxxxx-xxxx'})
-    )
-    senha = forms.CharField(
-        label="Definir Senha",
-        widget=forms.PasswordInput(attrs={'placeholder': 'Sua senha'})
-    )
-    confirmar_senha = forms.CharField(
-        label="Confirmar Senha",
-        widget=forms.PasswordInput(attrs={'placeholder': 'Repita sua senha'})
-    )
 
-    class Meta:
-        model = User
-        fields = ['email']
-        widgets = {
-            'email': forms.EmailInput(attrs={'placeholder': 'seuemail@exemplo.com'}),
-        }
-
-    # Validação para garantir que as senhas são iguais
-    def clean(self):
-        cleaned_data = super().clean()
-        senha = cleaned_data.get("senha")
-        confirmar_senha = cleaned_data.get("confirmar_senha")
-
-        if senha and confirmar_senha and senha != confirmar_senha:
-            raise forms.ValidationError("As senhas não coincidem.")
-        return cleaned_data
-
-# 3. Questionário do cadastro da empresa (dono)
+# Questionário do cadastro da empresa (dono)
 class EmpresaForm(forms.ModelForm):
     class Meta:
         model = Empresa
@@ -64,7 +29,7 @@ class EmpresaForm(forms.ModelForm):
             'cidade_estado'
         ]
 
-# 4. Form do Questionário ESG 
+# Form do Questionário ESG 
 class QuestionarioESGForm(forms.ModelForm):
     class Meta:
         model = Empresa
@@ -96,6 +61,7 @@ class QuestionarioESGForm(forms.ModelForm):
             'esg_25_energia_solar',
         ]
 
+# form do dono
 class UsuarioDonoForm(forms.ModelForm):
     nome_completo = forms.CharField(
         max_length=150,
@@ -139,7 +105,80 @@ class UsuarioDonoForm(forms.ModelForm):
         if senha and confirmar_senha and senha != confirmar_senha:
             raise forms.ValidationError("As senhas não coincidem.")
         return cleaned_data
-# 5. Login com conta existente (o username é o e-mail)
+
+# form do funcionario
+class UsuarioFuncionarioForm(forms.ModelForm):
+    nome_completo = forms.CharField(
+        max_length=150,
+        label="Nome Completo",
+        widget=forms.TextInput(
+            attrs={'placeholder': 'Seu nome completo'}
+        )
+    )
+
+    senha = forms.CharField(
+        label="Definir Senha",
+        widget=forms.PasswordInput(
+            attrs={'placeholder': 'Sua senha'}
+        )
+    )
+
+    confirmar_senha = forms.CharField(
+        label="Confirmar Senha",
+        widget=forms.PasswordInput(
+            attrs={'placeholder': 'Repita sua senha'}
+        )
+    )
+
+    codigo_convite = forms.CharField(
+        max_length=12,
+        label="Código da Empresa",
+        widget=forms.TextInput(
+            attrs={'placeholder': 'Digite o código fornecido pela empresa'}
+        )
+    )
+
+    class Meta:
+        model = User
+        fields = ['email']
+        widgets = {
+            'email': forms.EmailInput(
+                attrs={'placeholder': 'seuemail@exemplo.com'}
+            ),
+        }
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email')
+
+        if User.objects.filter(username=email).exists():
+            raise forms.ValidationError(
+                "Este e-mail já está cadastrado no sistema."
+            )
+
+        return email
+
+    def clean_codigo_convite(self):
+        codigo = self.cleaned_data.get('codigo_convite').strip().upper()
+
+        if not Empresa.objects.filter(codigo_convite=codigo).exists():
+            raise forms.ValidationError(
+                "Código de empresa inválido. Confira com seu gestor."
+            )
+
+        return codigo
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        senha = cleaned_data.get("senha")
+        confirmar_senha = cleaned_data.get("confirmar_senha")
+
+        if senha and confirmar_senha and senha != confirmar_senha:
+            raise forms.ValidationError("As senhas não coincidem.")
+
+        return cleaned_data
+
+# Login com conta existente (o username é o e-mail)
 class EntrarForm(AuthenticationForm):
     username = forms.EmailField(
         label="E-mail",
@@ -150,3 +189,120 @@ class EntrarForm(AuthenticationForm):
         strip=False,
         widget=forms.PasswordInput(attrs={'placeholder': 'Sua senha'})
     )
+
+# Criação de chat em grupo (feita pelo gerente)
+class NovaConversaForm(forms.Form):
+    nome = forms.CharField(
+        label="Nome do chat",
+        max_length=100,
+        widget=forms.TextInput(attrs={'placeholder': 'Ex.: Rede ESG na prática'}),
+    )
+    integrantes = forms.ModelMultipleChoiceField(
+        label="Integrantes",
+        queryset=User.objects.none(),
+        widget=forms.CheckboxSelectMultiple,
+        error_messages={
+            'required': 'Escolha pelo menos um integrante.',
+            'invalid_choice': 'Escolha integrantes da sua empresa.',
+        },
+    )
+
+    def __init__(self, *args, empresa, criador, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Só quem é da empresa pode ser escolhido (menos o próprio criador, que entra sempre)
+        ids = set(empresa.donos.values_list('id', flat=True))
+        ids |= set(empresa.funcionarios.values_list('usuario_id', flat=True))
+        ids.discard(criador.id)
+        campo = self.fields['integrantes']
+        campo.queryset = User.objects.filter(id__in=ids).order_by('first_name', 'username')
+        campo.label_from_instance = lambda u: u.get_full_name() or u.username
+
+class DocumentoForm(forms.ModelForm):
+    class Meta:
+        model = Documento
+        fields = [
+            'codigo_referencia',
+            'titulo',
+            'tipo',
+            'pilar',
+            'status',
+            'data_validade',
+            'observacoes',
+            'arquivo',
+        ]
+        widgets = {
+            'codigo_referencia': forms.TextInput(attrs={'placeholder': 'Ex: CTR-2026-01'}),
+            'titulo': forms.TextInput(attrs={'placeholder': 'Ex: Política de Gestão de Resíduos Sólidos'}),
+            'data_validade': forms.DateInput(attrs={'type': 'date'}),
+            'observacoes': forms.Textarea(attrs={
+                'rows': 2,
+                'placeholder': 'Descreva brevemente o objetivo, fornecedor ou meta ESG vinculada...'
+            }),
+        }
+
+class CadastroFuncionarioGestorForm(forms.Form):
+    nome_completo = forms.CharField(
+        max_length=150,
+        label="Nome Completo",
+        widget=forms.TextInput(attrs={'placeholder': 'Ex: Mariana Costa'})
+    )
+    email = forms.EmailField(
+        label="E-mail Corporativo / Login",
+        widget=forms.EmailInput(attrs={'placeholder': 'mariana@empresa.com'})
+    )
+    senha = forms.CharField(
+        label="Senha Provisória",
+        min_length=6,
+        widget=forms.PasswordInput(attrs={'placeholder': 'Mínimo de 6 caracteres'})
+    )
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email').strip().lower()
+        if User.objects.filter(username=email).exists():
+            raise forms.ValidationError("Este e-mail já está cadastrado na plataforma.")
+        return email
+
+class FotoPerfilForm(forms.ModelForm):
+    class Meta:
+        model = PerfilUsuario
+        fields = ['foto']
+
+    def clean_foto(self):
+        foto = self.cleaned_data.get('foto')
+        if foto and foto.size > 5 * 1024 * 1024:
+            raise forms.ValidationError('A foto deve ter no máximo 5 MB.')
+        return foto
+
+
+class FotoEmpresaForm(forms.ModelForm):
+    class Meta:
+        model = Empresa
+        fields = ['logo']
+
+    def clean_logo(self):
+        logo = self.cleaned_data.get('logo')
+        if logo and logo.size > 5 * 1024 * 1024:
+            raise forms.ValidationError('A foto da empresa deve ter no máximo 5 MB.')
+        return logo
+
+class DadosFinanceirosForm(forms.ModelForm):
+    class Meta:
+        model = DadosFinanceirosEmpresa
+        fields = [
+            'faturamento_mensal',
+            'custo_mensal_insumos',
+            'custo_mensal_energia',
+            'custo_mensal_agua',
+            'custo_mensal_embalagens',
+            'receita_extra_esg_mensal',
+            'taxa_crescimento_anual',
+        ]
+        widgets = {
+            'faturamento_mensal': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 25000.00'}),
+            'custo_mensal_insumos': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 8500.00'}),
+            'custo_mensal_energia': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 1400.00'}),
+            'custo_mensal_agua': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 450.00'}),
+            'custo_mensal_embalagens': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 900.00'}),
+            'receita_extra_esg_mensal': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 350.00'}),
+            'taxa_crescimento_anual': forms.NumberInput(attrs={'step': '0.1', 'min': '0', 'max': '100'}),
+        }

@@ -1,16 +1,82 @@
- 
-{% extends "base.html" %}
+{% extends "core/base.html" %}
+
+{% block title %}Cadastro de colaborador{% endblock %}
+{% block app_class %}cadastro{% endblock %}
+{% block bottom_nav %}{% endblock %}
+
+{% block topbar %}
+    <header class="cadastro-top">
+        <a href="{% url 'home' %}" class="login-voltar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            Voltar
+        </a>
+        <span class="eyebrow">Faça parte da DARA</span>
+        <h1>Sua equipe mais sustentável começa com você.</h1>
+        <p>Preencha seus dados e informe o código de convite fornecido pela sua empresa para acessar a plataforma.</p>
+    </header>
+{% endblock %}
 
 {% block content %}
-<section class="aviso-funcionario">
-    <h1>Cadastro de funcionário</h1>
+    <section class="cadastro-card">
+        <div class="cadastro-card-head">
+            <h2>Cadastro</h2>
+            <span>Colaborador</span>
+        </div>
 
-    <p>
-        Estamos desenvolvendo essa funcionalidade!
-        Em breve, você poderá realizar seu cadastro como funcionário
-        e acessar sua área na plataforma DARA.
-    </p>
+        <form method="POST" class="form">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
 
-    <a href="{% url 'landing' %}">Voltar ao início</a>
-</section>
+            {% include "core/_campo.html" with campo=form.nome_completo %}
+            {% include "core/_campo.html" with campo=form.email rotulo="E-mail" %}
+            <div class="field">
+                <label for="{{ form.senha.id_for_label }}">{{ form.senha.label }}</label>
+                <div class="password-wrap">
+                    {{ form.senha }}
+                    <button type="button" class="password-toggle" aria-label="Mostrar senha" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+                {{ form.senha.errors }}
+            </div>
+
+            <div class="field">
+                <label for="{{ form.confirmar_senha.id_for_label }}">{{ form.confirmar_senha.label }}</label>
+                <div class="password-wrap">
+                    {{ form.confirmar_senha }}
+                    <button type="button" class="password-toggle" aria-label="Mostrar senha" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+                {{ form.confirmar_senha.errors }}
+            </div>
+
+            <div class="field">
+                <label for="{{ form.codigo_convite.id_for_label }}">{{ form.codigo_convite.label }}</label>
+                {{ form.codigo_convite }}
+                <span class="helptext">Solicite o código de convite ao responsável pela sua empresa.</span>
+                {{ form.codigo_convite.errors }}
+            </div>
+
+            <button type="submit" class="btn btn-bloco btn-cadastro">
+                Criar minha conta
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+        </form>
+    </section>
+
+    <p class="form-footer">Já tem conta? <a href="{% url 'entrar' %}">Entrar</a></p>
+{% endblock %}
+{% block scripts %}
+<script>
+    document.querySelectorAll('.password-toggle').forEach(function (botao) {
+        var campo = botao.parentElement.querySelector('input');
+        botao.addEventListener('click', function () {
+            var mostrar = campo.type === 'password';
+            campo.type = mostrar ? 'text' : 'password';
+            botao.setAttribute('aria-pressed', mostrar);
+            botao.setAttribute('aria-label', mostrar ? 'Esconder senha' : 'Mostrar senha');
+        });
+    });
+</script>
 {% endblock %}

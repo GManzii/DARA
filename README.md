@@ -26,13 +26,13 @@ O DARA é um site e aplicativo que facilita a implementação de práticas ESG (
 ```
  
 2. Crie e ative um ambiente virtual:
-```bash
-   py -m venv venv
- 
+```bash 
    # Linux / macOS
+   python3 -m venv venv
    source venv/bin/activate
  
    # Windows
+   py -m venv venv
    venv\Scripts\activate
 ```
  
@@ -43,16 +43,30 @@ O DARA é um site e aplicativo que facilita a implementação de práticas ESG (
  
 4. Crie o banco de dados:
 ```bash
+
+   # Linux / macOS
+   python3 manage.py migrate
+
+   # Windows
    py manage.py migrate
 ```
  
 5. Crie um usuário administrador (necessário para ver as mensagens enviadas pelo "Fale conosco"):
 ```bash
+
+   # Linux / macOS
+   python3 manage.py createsuperuser
+
+   # Windows
    py manage.py createsuperuser
 ```
  
 6. Inicie o servidor:
 ```bash
+   # Linux / macOS
+   python3 manage.py runserver
+
+   # Windows
    py manage.py runserver
 ```
  
@@ -73,7 +87,7 @@ O site ficará disponível em <http://127.0.0.1:8000/>.
 <summary> Entrega 2 </summary>
 
 #### Deployment
-- Aplicação publicada: [https://daraesg.pythonanywhere.com](https://daraesg.pythonanywhere.com)
+- Aplicação publicada: [https://esgdara.pythonanywhere.com](https://esgdara.pythonanywhere.com)
   
 #### Screencasts
 
@@ -162,11 +176,72 @@ Como dono, quero personalizar o sistema para as necessidades da minha empresa, p
 
 [CONTRIBUTING](https://github.com/GManzii/Projeto-2--grupo-6/blob/main/CONTRIBUTING.md)
 
+### Histórias implementadas
+
+<table>
+<tr>
+<td>
+ 
+**POST-IT 01 — Perfil (bela)**
+
+**História de usuário**
+
+Como gestor do sistema, quero visualizar o perfil da empresa com as informações consolidadas e métricas gerais, para acompanhar o progresso e o status da organização.
+
+**Critérios de aceitação**
+
+* O sistema exibe os dados do usuário e da empresa cadastrada.
+* O sistema apresenta os cartões de visão geral (número de funcionários, documentos, metas e comunidades).
+* Apenas usuários autenticados conseguem acessar a página de perfil.
+
+</td>
+</tr>
+<tr>
+<td>
+
+**POST-IT 02 — Ajustar checklist das metas (Laís)**
+
+**História de usuário**
+
+Como usuário do sistema, quero visualizar e gerenciar o checklist de metas ESG da empresa, para acompanhar a evolução das tarefas concluídas e pendentes.
+
+**Critérios de aceitação**
+
+* O sistema exibe a lista de metas organizadas com caixas de seleção (checklists).
+* O status de cada meta pode ser atualizado pelo usuário.
+* O progresso é refletido dinamicamente no painel de acompanhamento.
+
+</td>
+</tr>
+<tr>
+<td>
+
+**POST-IT 03 — Login/cadastre-se duplo/landing page (Bete)**
+
+**História de usuário**
+
+Como visitante do sistema, quero ter um fluxo intuitivo de entrada na landing page com caminhos claros para login e cadastro, para acessar o ambiente correto (dono ou colaborador).
+
+**Critérios de aceitação**
+
+* A página inicial (landing page) oferece as opções explícitas de entrada para gerente e colaborador.
+* O sistema valida as credenciais no banco de dados e direciona o usuário para o perfil ou para a tela de cadastro se não for encontrado.
+* A navegação entre login e cadastro ocorre de forma fluida sem perda de contexto.
+
+</td>
+</tr>
+</table>
+
 #### Print bug tracker
 ![Print do bug tracker](imagens/imagem2.png)
 
 #### Print da sprint
 ![Print do bug tracker](imagens/print_sprint_4.png)
+
+### Screencasts
+
+- Demonstração do deploy: [Assista no Youtube](https://youtu.be/1P7a4KD8uUU?si=XkZnQPX2qCM4HZhn)
+- Explicação do código e demonstração dos testes: [Assista no Youtube](https://youtu.be/Fyn9aQoFJow)
 
 </details>
 

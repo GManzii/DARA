@@ -1,5 +1,11 @@
+import os
+import secrets
+import string
+from datetime import timedelta
+from decimal import Decimal
 from django.db import models
 from django.contrib.auth.models import User
+from django.utils import timezone
 
 
 class MensagemContato(models.Model):
@@ -12,9 +18,9 @@ class MensagemContato(models.Model):
     nome = models.CharField(max_length=100, verbose_name="Nome")
     email = models.EmailField(verbose_name="E-mail")
     tipo = models.CharField(
-        max_length=20, 
-        choices=TIPO_CHOICES, 
-        default='sugestao', 
+        max_length=20,
+        choices=TIPO_CHOICES,
+        default='sugestao',
         verbose_name="Tipo"
     )
     mensagem = models.TextField(verbose_name="Mensagem")
@@ -32,14 +38,20 @@ class MensagemContato(models.Model):
 class Empresa(models.Model):
     # Relação com o Usuário e Contato
     donos = models.ManyToManyField(
-        User, 
+        User,
         related_name='empresas',
         verbose_name="Donos / Gestores"
     )
+    codigo_convite = models.CharField(
+        max_length=12,
+        unique=True,
+        blank=True,
+        verbose_name="Código de convite"
+    )
     telefone = models.CharField(
-        max_length=20, 
+        max_length=20,
         verbose_name="Telefone",
-        blank=True, 
+        blank=True,
         null=True
     )
     @property
@@ -120,6 +132,12 @@ class Empresa(models.Model):
         max_length=100,
         verbose_name="Cidade - Estado"
     )
+    logo = models.ImageField(
+        upload_to='empresas/%Y/%m/',
+        blank=True,
+        null=True,
+        verbose_name="Foto da empresa"
+    )
 
     # Dados da Empresa (Campos de Escolha)
     porte = models.CharField(
@@ -143,8 +161,7 @@ class Empresa(models.Model):
 
     def __str__(self):
         return self.nome_empresa
-    
-    
+
     # BLOCO 3: QUESTIONÁRIO ESG ATUALIZADO (25 PERGUNTAS)
 
     # --- 🟢 Ações Baixas ---
@@ -252,3 +269,311 @@ class Empresa(models.Model):
         default=False,
         verbose_name="Uso de Energia Solar: Cooperativas de energia solar ou geração própria 100% limpa"
     )
+
+    questionario_respondido = models.BooleanField(default=False)
+
+    def save(self, *args, **kwargs):
+        if not self.codigo_convite:
+            caracteres = string.ascii_uppercase + string.digits
+
+            while True:
+                codigo = ''.join(
+                    secrets.choice(caracteres) for _ in range(8)
+                )
+
+                if not Empresa.objects.filter(
+                    codigo_convite=codigo
+                ).exists():
+                    self.codigo_convite = codigo
+                    break
+
+        super().save(*args, **kwargs)
+
+
+class Funcionario(models.Model):
+    usuario = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="perfil_funcionario",
+        verbose_name="Usuário"
+    )
+
+    empresa = models.ForeignKey(
+        Empresa,
+        on_delete=models.CASCADE,
+        related_name="funcionarios",
+        verbose_name="Empresa"
+    )
+
+    data_cadastro = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Data de cadastro"
+    )
+    acesso_comunidade = models.BooleanField(
+        default=False,
+        verbose_name="Acesso à Comunidade DARA"
+    )
+
+    class Meta:
+        verbose_name = "Funcionário"
+        verbose_name_plural = "Funcionários"
+        ordering = ["usuario__first_name"]
+
+    def __str__(self):
+        return f"{self.usuario.get_full_name()} - {self.empresa.nome_empresa}"
+
+
+class PerfilUsuario(models.Model):
+    usuario = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name='perfil_usuario',
+    )
+    foto = models.ImageField(
+        upload_to='perfis/%Y/%m/',
+        blank=True,
+        null=True,
+        verbose_name='Foto de perfil',
+    )
+
+    class Meta:
+        verbose_name = 'Perfil de usuário'
+        verbose_name_plural = 'Perfis de usuário'
+
+    def __str__(self):
+        return self.usuario.get_full_name() or self.usuario.username
+
+
+class Conversa(models.Model):
+    """Uma conversa da aba "Conversas": o chat com o Pedro ou um grupo da empresa."""
+
+    TIPO_PEDRO = 'pedro'
+    TIPO_GRUPO = 'grupo'
+    TIPO_CHOICES = [
+        (TIPO_PEDRO, 'Pedro (assistente)'),
+        (TIPO_GRUPO, 'Grupo da empresa'),
+    ]
+
+    tipo = models.CharField(max_length=10, choices=TIPO_CHOICES, verbose_name="Tipo")
+    nome = models.CharField(max_length=100, verbose_name="Nome")
+    # Só os grupos pertencem a uma empresa; o chat com o Pedro é individual.
+    empresa = models.ForeignKey(
+        Empresa,
+        on_delete=models.CASCADE,
+        related_name="conversas",
+        null=True,
+        blank=True,
+        verbose_name="Empresa",
+    )
+    participantes = models.ManyToManyField(
+        User,
+        related_name="conversas",
+        verbose_name="Participantes",
+    )
+    # Gerente (dono) que criou o grupo
+    criador = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="conversas_criadas",
+        verbose_name="Criado por",
+    )
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Conversa"
+        verbose_name_plural = "Conversas"
+
+    def __str__(self):
+        return self.nome
+
+
+class Mensagem(models.Model):
+    conversa = models.ForeignKey(
+        Conversa,
+        on_delete=models.CASCADE,
+        related_name="mensagens",
+    )
+    # autor vazio = mensagem enviada pelo Pedro
+    autor = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="mensagens_enviadas",
+    )
+    # O texto pode ficar vazio quando a mensagem é só um anexo ou um áudio
+    texto = models.TextField(max_length=1000, blank=True, verbose_name="Mensagem")
+
+    TIPO_ANEXO_CHOICES = [
+        ('audio', 'Áudio'),
+        ('imagem', 'Imagem'),
+        ('arquivo', 'Arquivo'),
+    ]
+    anexo = models.FileField(upload_to="conversas/%Y/%m/", blank=True, verbose_name="Anexo")
+    anexo_nome = models.CharField(max_length=255, blank=True)
+    anexo_tipo = models.CharField(max_length=10, choices=TIPO_ANEXO_CHOICES, blank=True)
+    anexo_mime = models.CharField(max_length=100, blank=True)
+
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Mensagem"
+        verbose_name_plural = "Mensagens"
+        ordering = ["criada_em", "id"]
+
+    def __str__(self):
+        return f"{self.conversa} · {self.texto[:30] or self.anexo_nome}"
+
+
+class Documento(models.Model):
+    PILARES = [
+        ('E', 'Ambiental (E)'),
+        ('S', 'Social (S)'),
+        ('G', 'Governança (G)'),
+    ]
+
+    TIPOS = [
+        ('CONTRATO', 'Contrato / Acordo ESG'),
+        ('PRATICA', 'Evidência de Prática / Ação'),
+        ('POLITICA', 'Política Interna / Código'),
+        ('LICENCA', 'Licença / Certificação'),
+        ('RELATORIO', 'Relatório de Sustentabilidade'),
+    ]
+
+    STATUS_CHOICES = [
+        ('VIGENTE', 'Aprovado / Vigente'),
+        ('REVISAO', 'Em Revisão'),
+        ('ARQUIVADO', 'Arquivado'),
+    ]
+
+    empresa = models.ForeignKey(Empresa, on_delete=models.CASCADE, related_name='documentos')
+    enviado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    codigo_referencia = models.CharField(max_length=40, blank=True, verbose_name="Código Interno (ex: POL-001)")
+    titulo = models.CharField(max_length=200, verbose_name="Título do Documento")
+    tipo = models.CharField(max_length=20, choices=TIPOS, default='PRATICA', verbose_name="Categoria")
+    pilar = models.CharField(max_length=1, choices=PILARES, default='E', verbose_name="Pilar ESG")
+    status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='VIGENTE', verbose_name="Status")
+    observacoes = models.TextField(blank=True, verbose_name="Resumo / Escopo (opcional)")
+    arquivo = models.FileField(upload_to='documentos_esg/%Y/%m/')
+    data_validade = models.DateField(null=True, blank=True, verbose_name="Data de Validade (opcional)")
+    data_envio = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def extensao(self):
+        ext = os.path.splitext(self.arquivo.name)[1].replace('.', '').upper()
+        return ext or 'ARQ'
+
+    @property
+    def tamanho_formatado(self):
+        try:
+            tamanho = self.arquivo.size
+            if tamanho < 1024 * 1024:
+                return f"{tamanho / 1024:.0f} KB"
+            return f"{tamanho / (1024 * 1024):.1f} MB"
+        except Exception:
+            return "—"
+
+    @property
+    def status_validade(self):
+        if not self.data_validade:
+            return 'permanente'
+        hoje = timezone.now().date()
+        if self.data_validade < hoje:
+            return 'vencido'
+        if self.data_validade <= hoje + timedelta(days=30):
+            return 'atencao'
+        return 'vigente'
+
+    def __str__(self):
+        return f"{self.titulo} ({self.get_tipo_display()})"
+
+
+class DadosFinanceirosEmpresa(models.Model):
+    empresa = models.OneToOneField(
+        Empresa,
+        on_delete=models.CASCADE,
+        related_name='dados_financeiros'
+    )
+    faturamento_mensal = models.DecimalField(
+        "Faturamento médio mensal (R$)",
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    custo_mensal_insumos = models.DecimalField(
+        "Custo mensal com insumos e estoque (R$)",
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    custo_mensal_energia = models.DecimalField(
+        "Conta mensal de energia elétrica (R$)",
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    custo_mensal_agua = models.DecimalField(
+        "Conta mensal de água (R$)",
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    custo_mensal_embalagens = models.DecimalField(
+        "Gasto mensal com embalagens, descartáveis e papel (R$)",
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    receita_extra_esg_mensal = models.DecimalField(
+        "Receita ou economia direta extra com ESG/mês (R$)",
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text="Ex.: venda de óleo usado, recicláveis ou novos pratos sustentáveis."
+    )
+    taxa_crescimento_anual = models.DecimalField(
+        "Crescimento anual estimado sem ESG (%)",
+        max_digits=5,
+        decimal_places=2,
+        default=Decimal('3.00')
+    )
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Dados Financeiros da Empresa"
+        verbose_name_plural = "Dados Financeiros das Empresas"
+
+    def __str__(self):
+        return f"Dados Financeiros - {self.empresa.nome_empresa}"
+
+
+class HistoricoRentabilidadeAnual(models.Model):
+    empresa = models.ForeignKey(
+        Empresa,
+        on_delete=models.CASCADE,
+        related_name='historico_rentabilidade'
+    )
+    ano = models.PositiveIntegerField("Ano")
+    faturamento_sem_esg = models.DecimalField(
+        "Faturamento base / sem ESG (R$)",
+        max_digits=14,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+    faturamento_com_esg = models.DecimalField(
+        "Faturamento / resultado com ESG (R$)",
+        max_digits=14,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+
+    class Meta:
+        verbose_name = "Histórico de Rentabilidade Anual"
+        verbose_name_plural = "Históricos de Rentabilidade Anual"
+        unique_together = ('empresa', 'ano')
+        ordering = ['ano']
+
+    def __str__(self):
+        return f"{self.empresa.nome_empresa} ({self.ano})"

@@ -1,0 +1,321 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Comunidade DARA{% endblock %}
+{% block app_class %}app-comunidade{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'comunidade/css/feed.css' %}?v=2">
+
+<div class="comunidade-container-unico">
+    <!-- Barra de navegação superior para voltar ao perfil -->
+    <div class="comunidade-nav-voltar">
+        <a href="{% url 'perfil' %}" class="btn-voltar-perfil">
+            ← Voltar ao perfil
+        </a>
+    </div>
+
+    <main class="comunidade-feed">
+        <div class="feed-header-centro">
+            <h1>Comunidade</h1>
+            <p>Aqui você pode trocar ideias e dar dicas para outras pessoas!</p>
+        </div>
+
+        <div class="feed-arena-container">
+            <!-- Caixa para criar nova publicação -->
+            <form class="composer-card-dara" method="POST" action="{% url 'comunidade_feed' %}">
+                {% csrf_token %}
+                <textarea name="texto" class="composer-textarea" placeholder="Olá gente, gostaria de compartilhar uma experiência..." required></textarea>
+                <div class="composer-actions">
+                    <select name="categoria" class="select-categoria">
+                        <option value="ideia">💡 Ideia ou dica</option>
+                        <option value="conquista">🏆 Conquista</option>
+                        <option value="meta">🎯 Meta alcançada</option>
+                        <option value="duvida">💬 Dúvida ou discussão</option>
+                    </select>
+                    <button type="submit" class="btn-publicar-dara">Publicar</button>
+                </div>
+            </form>
+
+            <!-- Lista de Publicações -->
+            <div class="feed-publicacoes">
+                {% for post in postagens %}
+                <article class="post-card-oliva" id="post-{{ post.id }}">
+                    <div class="post-avatar-circulo {% cycle 'avatar-verde' 'avatar-terracota-post' 'avatar-vinho' %}">
+                        {% if post.autor.perfil_comunidade.foto %}
+                            <img src="{{ post.autor.perfil_comunidade.foto.url }}" alt="{{ post.autor.get_full_name|default:post.autor.username }}" class="post-avatar-img">
+                        {% else %}
+                            {{ post.autor.first_name|default:post.autor.username|slice:":1"|upper }}
+                        {% endif %}
+                    </div>
+
+                    <div class="post-conteudo-box">
+                        <div class="post-meta-topo">
+                            <span class="post-autor-nome">{{ post.autor.get_full_name|default:post.autor.username }}</span>
+
+                            <div class="post-topo-acoes">
+                                <span class="post-tag-pill">{{ post.get_categoria_display }}</span>
+
+                                {% if post.autor == request.user or request.user.is_superuser %}
+                                <form method="POST" action="{% url 'comunidade_excluir' post.id %}" class="form-excluir-post">
+                                    {% csrf_token %}
+                                    <button type="button" class="btn-excluir-post" onclick="abrirModalExcluir(this.form)" title="Apagar publicação" aria-label="Apagar publicação">
+                                        🗑️
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <p class="post-texto">{{ post.conteudo }}</p>
+
+                        <div class="post-rodape-stats">
+                            <span class="post-data">{{ post.data_publicacao|date:"d/m/Y H:i" }}</span>
+                            <div class="post-icones">
+                                <button type="button"
+                                        class="btn-interacao-post"
+                                        onclick="alternarComentarios({{ post.id }})"
+                                        title="Ver ou escrever comentários">
+                                    💬 <span id="contador-comentarios-{{ post.id }}">{{ post.comentarios.count }}</span>
+                                </button>
+
+                                <button type="button"
+                                        class="btn-interacao-post {% if post.curtido_por_mim %}curtido{% endif %}"
+                                        id="btn-curtir-{{ post.id }}"
+                                        data-url="{% url 'comunidade_curtir' post.id %}"
+                                        onclick="curtirPost({{ post.id }})"
+                                        title="Curtir publicação">
+                                    <span id="icone-curtida-{{ post.id }}">{% if post.curtido_por_mim %}❤️{% else %}🤍{% endif %}</span>
+                                    <span id="contador-curtidas-{{ post.id }}">{{ post.curtidas.count }}</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Área de comentários -->
+                        <div class="post-comentarios-box" id="comentarios-box-{{ post.id }}" {% if not post.comentarios.all %}style="display:none;"{% endif %}>
+                            <div class="comentarios-lista" id="comentarios-lista-{{ post.id }}">
+                                {% for comentario in post.comentarios.all %}
+                                <div class="comentario-item" id="comentario-{{ comentario.id }}">
+                                    <div class="comentario-avatar">
+                                        {% if comentario.usuario.perfil_comunidade.foto %}
+                                            <img src="{{ comentario.usuario.perfil_comunidade.foto.url }}" alt="" class="post-avatar-img">
+                                        {% else %}
+                                            {{ comentario.usuario.first_name|default:comentario.usuario.username|slice:":1"|upper }}
+                                        {% endif %}
+                                    </div>
+                                    <div class="comentario-corpo">
+                                        <div class="comentario-topo">
+                                            <span class="comentario-autor">{{ comentario.usuario.get_full_name|default:comentario.usuario.username }}</span>
+                                            <div>
+                                                <span class="comentario-data">{{ comentario.data_comentario|date:"d/m/Y H:i" }}</span>
+                                                {% if comentario.usuario == request.user or request.user.is_superuser %}
+                                                <button type="button"
+                                                        class="btn-excluir-comentario"
+                                                        data-url="{% url 'comunidade_excluir_comentario' comentario.id %}"
+                                                        onclick="excluirComentario(this, {{ post.id }}, {{ comentario.id }})"
+                                                        title="Excluir comentário">✕</button>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <p class="comentario-texto">{{ comentario.conteudo }}</p>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            <form class="form-novo-comentario"
+                                  data-url="{% url 'comunidade_comentar' post.id %}"
+                                  onsubmit="enviarComentario(event, {{ post.id }})">
+                                <input type="text"
+                                       class="input-novo-comentario"
+                                       id="input-comentario-{{ post.id }}"
+                                       placeholder="Escreva um comentário..."
+                                       maxlength="2000"
+                                       required>
+                                <button type="submit" class="btn-enviar-comentario">Enviar</button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+                {% empty %}
+                <div class="empty-state-dara">
+                    <p><strong>Nenhuma publicação ainda.</strong></p>
+                    <p>Compartilhe a primeira experiência ou dica ESG com a comunidade!</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- MODAL PERSONALIZADO DE CONFIRMAÇÃO -->
+<div class="dara-modal-overlay" id="modalExcluirOverlay" aria-hidden="true">
+    <div class="dara-modal-card" role="dialog" aria-modal="true" aria-labelledby="modalExcluirTitulo">
+        <div class="dara-modal-icone">🗑️</div>
+        <h2 id="modalExcluirTitulo">Apagar publicação?</h2>
+        <p>Essa ação não poderá ser desfeita e a mensagem será removida da comunidade.</p>
+        <div class="dara-modal-botoes">
+            <button type="button" class="btn-modal-cancelar" onclick="fecharModalExcluir()">Cancelar</button>
+            <button type="button" class="btn-modal-confirmar" id="btnConfirmarExclusao">Sim, apagar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function obterCsrfToken() {
+        const input = document.querySelector('[name=csrfmiddlewaretoken]');
+        return input ? input.value : '';
+    }
+
+    function escaparHtml(texto) {
+        const div = document.createElement('div');
+        div.textContent = texto;
+        return div.innerHTML;
+    }
+
+    async function curtirPost(postId) {
+        const btn = document.getElementById(`btn-curtir-${postId}`);
+        const url = btn.dataset.url;
+
+        try {
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': obterCsrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            if (!resp.ok) return;
+
+            const dados = await resp.json();
+            document.getElementById(`contador-curtidas-${postId}`).textContent = dados.total_curtidas;
+            document.getElementById(`icone-curtida-${postId}`).textContent = dados.curtido ? '❤️' : '🤍';
+            btn.classList.toggle('curtido', dados.curtido);
+        } catch (err) {
+            console.error('Erro ao curtir:', err);
+        }
+    }
+
+    function alternarComentarios(postId) {
+        const box = document.getElementById(`comentarios-box-${postId}`);
+        const estaOculto = box.style.display === 'none';
+        box.style.display = estaOculto ? 'block' : 'none';
+        if (estaOculto) {
+            document.getElementById(`input-comentario-${postId}`).focus();
+        }
+    }
+
+    async function enviarComentario(event, postId) {
+        event.preventDefault();
+        const form = event.target;
+        const input = document.getElementById(`input-comentario-${postId}`);
+        const conteudo = input.value.trim();
+        if (!conteudo) return;
+
+        const body = new URLSearchParams();
+        body.append('conteudo', conteudo);
+
+        try {
+            const resp = await fetch(form.dataset.url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': obterCsrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: body.toString()
+            });
+            if (!resp.ok) return;
+
+            const dados = await resp.json();
+            const lista = document.getElementById(`comentarios-lista-${postId}`);
+
+            const avatarHtml = dados.foto_url
+                ? `<img src="${escaparHtml(dados.foto_url)}" alt="" class="post-avatar-img">`
+                : escaparHtml(dados.inicial);
+
+            const urlExcluir = "{% url 'comunidade_excluir_comentario' 0 %}".replace('/0/', `/${dados.id}/`);
+
+            const itemHtml = `
+                <div class="comentario-item" id="comentario-${dados.id}">
+                    <div class="comentario-avatar">${avatarHtml}</div>
+                    <div class="comentario-corpo">
+                        <div class="comentario-topo">
+                            <span class="comentario-autor">${escaparHtml(dados.autor)}</span>
+                            <div>
+                                <span class="comentario-data">${escaparHtml(dados.data)}</span>
+                                <button type="button"
+                                        class="btn-excluir-comentario"
+                                        data-url="${urlExcluir}"
+                                        onclick="excluirComentario(this, ${postId}, ${dados.id})"
+                                        title="Excluir comentário">✕</button>
+                            </div>
+                        </div>
+                        <p class="comentario-texto">${escaparHtml(dados.conteudo)}</p>
+                    </div>
+                </div>
+            `;
+
+            lista.insertAdjacentHTML('beforeend', itemHtml);
+            document.getElementById(`contador-comentarios-${postId}`).textContent = dados.total_comentarios;
+            input.value = '';
+        } catch (err) {
+            console.error('Erro ao comentar:', err);
+        }
+    }
+
+    async function excluirComentario(btn, postId, comentarioId) {
+        try {
+            const resp = await fetch(btn.dataset.url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': obterCsrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            if (!resp.ok) return;
+
+            const dados = await resp.json();
+            const item = document.getElementById(`comentario-${comentarioId}`);
+            if (item) item.remove();
+            document.getElementById(`contador-comentarios-${postId}`).textContent = dados.total_comentarios;
+        } catch (err) {
+            console.error('Erro ao excluir comentário:', err);
+        }
+    }
+
+    let formularioParaExcluir = null;
+    const modalOverlay = document.getElementById('modalExcluirOverlay');
+    const btnConfirmar = document.getElementById('btnConfirmarExclusao');
+
+    function abrirModalExcluir(form) {
+        formularioParaExcluir = form;
+        modalOverlay.classList.add('ativo');
+        modalOverlay.setAttribute('aria-hidden', 'false');
+    }
+
+    function fecharModalExcluir() {
+        formularioParaExcluir = null;
+        modalOverlay.classList.remove('ativo');
+        modalOverlay.setAttribute('aria-hidden', 'true');
+    }
+
+    btnConfirmar.addEventListener('click', function () {
+        if (formularioParaExcluir) {
+            formularioParaExcluir.submit();
+        }
+    });
+
+    modalOverlay.addEventListener('click', function (e) {
+        if (e.target === modalOverlay) {
+            fecharModalExcluir();
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modalOverlay.classList.contains('ativo')) {
+            fecharModalExcluir();
+        }
+    });
+</script>
+{% endblock %}

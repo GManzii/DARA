@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{% load static %}
 
 {% block title %}Sobre{% endblock %}
 
@@ -8,9 +9,17 @@
 
 {% block content %}
     <section class="card hero">
+        <span class="eyebrow">Sobre o DARA</span>
+        <p style="max-width: none">O DARA é uma empresa que torna a sustentabilidade mais acessível para pequenas e médias empresas do ramo alimentício. Acreditamos que adotar práticas ESG não precisa ser complicado ou distante da realidade dos pequenos negócios. Por isso, oferecemos orientação e soluções práticas que ajudam os empreendedores a implementar mudanças positivas, reduzir impactos e construir negócios mais conscientes e responsáveis.</p>
+    </section>
+    <section class="card">
+        <span class="eyebrow">Objetivo</span>
+        <p style="max-width: none">Nosso objetivo é implementar o ESG em pequenas e médias empresas do ramo alimentício de maneira simplificada e acessível. Mostrando que o ESG não é direcionado somente a grandes empresas, e levando práticas éticas e sustentáveis adiante.</p>
+    </section>
+    <section class="card">
         <span class="eyebrow">Quem somos</span>
-        <h1>Sobre o DARA</h1>
-        <p style="max-width: none">Somos alunos do 2º período de Ciência da Computação da CESAR School, responsáveis pelo desenvolvimento do projeto DARA — uma solução focada em simplificar a adoção de práticas ESG para pequenas e médias empresas do ramo alimentício.</p>
+        <!-- <h2>Sobre o DARA</h2> -->
+        <p style="max-width: none">A equipe por trás do desenvolvimento do DARA é composta por designers e desenvolvedores dedicados a criar soluções inovadoras. Conheça um pouco mais sobre nós.</p>
     </section>
 
     <!-- esse card só vai aparecer depois do usuário preencher o questionário -->
@@ -25,15 +34,134 @@
 
     <section class="card">
         <span class="eyebrow">Contatos</span>
-        <h2>Nossa equipe</h2>
-        <ul class="team-list">
+        <style>
+            .team-grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 28px 20px;
+                list-style: none;
+                padding: 0;
+                margin-top: 20px;
+            }
+            @media (max-width: 768px) {
+                .team-grid {
+                    grid-template-columns: repeat(2, 1fr);
+                }
+            }
+            @media (max-width: 480px) {
+                .team-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+            .team-member {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+            .team-member img {
+                width: 100%;
+                max-width: 180px;
+                aspect-ratio: 1 / 1;
+                object-fit: cover;
+                border-radius: 12px;
+                margin-bottom: 12px;
+                background-color: #e5e7eb;
+            }
+            .team-member strong {
+                font-size: 0.95rem;
+                line-height: 1.3;
+            }
+            .team-member .turma {
+                font-size: 0.85rem;
+                color: #4b5563;
+                margin-bottom: 8px;
+            }
+            .team-member a {
+                font-size: 0.82rem;
+                color: #374151;
+                text-decoration: none;
+                word-break: break-all;
+            }
+            .team-member a:hover {
+                text-decoration: underline;
+            }
+        </style>
+
+        <ul class="team-grid">
+            <li class="team-member">
+                <img src="{% static 'core/img/equipe/1Bete.jpg' %}" alt="Anna Elizabete Asfóra Lisboa Santos">
+                <strong>Anna Elizabete Asfóra Lisboa Santos</strong>
+                <a href="https://www.linkedin.com/in/anna-elizabete-asfora-lisboa-santos-466b353b3/" target="_blank" rel="noopener noreferrer" class="linkedin-link">Acesse o LinkedIn de Anna</a>
+                <a href="mailto:aeals@cesar.school">e-mail: aeals@cesar.school</a>
+                <span class="turma">(Ciência da Computação - A)</span>
+            </li>
+            <li class="team-member">
+                <img src="{% static 'core/img/equipe/2Eraldo.jpg' %}" alt="Eraldo Carneiro Leão Neto">
+                <strong>Eraldo Carneiro Leão Neto</strong>
+                <a href="https://www.linkedin.com/in/eraldo-neto-8877b435b/" target="_blank" rel="noopener noreferrer" class="linkedin-link">Acesse o LinkedIn de Eraldo</a>
+                <a href="mailto:ecln@cesar.school">e-mail: ecln@cesar.school</a>
+                <span class="turma">(Ciência da Computação - A)</span>
+            </li>
+            <li class="team-member">
+                <img src="{% static 'core/img/equipe/3Manzi.jpg' %}" alt="Gabriela Manzi Sena Correia de Araújo">
+                <strong>Gabriela Manzi Sena Correia de Araújo</strong>
+                <a href="https://www.linkedin.com/in/gabriela-manzi/" target="_blank" rel="noopener noreferrer" class="linkedin-link">Acesse o LinkedIn de Gabriela</a>
+                <a href="mailto:gmsca@cesar.school">e-mail: gmsca@cesar.school</a>
+                <span class="turma">(Ciência da Computação - A)</span>
+            </li>
+            <li class="team-member">
+                <img src="{% static 'core/img/equipe/4Bela.png' %}" alt="Isabela Melo da Silva">
+                <strong>Isabela Melo da Silva</strong>
+                <a href="https://www.linkedin.com/in/isabelamelodasilva/" target="_blank" rel="noopener noreferrer" class="linkedin-link">Acesse o LinkedIn de Isabela</a>
+                <a href="mailto:ims2@cesar.school">e-mail: ims2@cesar.school</a>
+                <span class="turma">(Ciência da Computação - A)</span>
+            </li>
+            <li class="team-member">
+                <img src="{% static 'core/img/equipe/5Joca.jpg' %}" alt="João Carlos Soares Sampaio">
+                <strong>João Carlos Soares Sampaio</strong>
+                <a href="https://www.linkedin.com/in/joaocs-sampaio/" target="_blank" rel="noopener noreferrer" class="linkedin-link">Acesse o LinkedIn de João Carlos</a>
+                <a href="mailto:jcss@cesar.school">e-mail: jcss@cesar.school</a>
+                <span class="turma">(Ciência da Computação - A)</span>
+            </li>
+            <li class="team-member">
+                <img src="{% static 'core/img/equipe/6Lais.jpg' %}" alt="Laís Araújo Moura">
+                <strong>Laís Araújo Moura</strong>
+                <a href="https://www.linkedin.com/in/lais-moura/" target="_blank" rel="noopener noreferrer" class="linkedin-link">Acesse o LinkedIn de Laís</a>
+                <a href="mailto:lam2@cesar.school">e-mail: lam2@cesar.school</a>
+                <span class="turma">(Ciência da Computação - A)</span>
+            </li>
+            <li class="team-member">
+                <img src="{% static 'core/img/equipe/7Lais_VNA.jpg' %}" alt="Laís Vila Nova de Azevedo">
+                <strong>Laís Vila Nova de Azevedo</strong>
+                <a href="https://www.linkedin.com/in/lais-vila-nova-4a742b339/" target="_blank" rel="noopener noreferrer" class="linkedin-link">Acesse o LinkedIn de Laís</a>
+                <a href="mailto:lvna@cesar.school">e-mail: lvna@cesar.school</a>
+                <span class="turma">(Design - B)</span>
+            </li>
+            <li class="team-member">
+                <img src="{% static 'core/img/equipe/8Lara.jpg' %}" alt="Lara Jordão Magri">
+                <strong>Lara Jordão Magri</strong>
+                <a href="https://www.linkedin.com/in/lara-j-magri/" target="_blank" rel="noopener noreferrer" class="linkedin-link">Acesse o LinkedIn de Lara</a>
+                <a href="mailto:ljm2@cesar.school">e-mail: ljm2@cesar.school</a>
+                <span class="turma">(Design - B)</span>
+            </li>
+            <li class="team-member">
+                <img src="{% static 'core/img/equipe/9Nicolle.jpg' %}" alt="Nicolle Araújo Chaves">
+                <strong>Nicolle Araújo Chaves</strong>
+                <a href="https://www.linkedin.com/in/nicolle-chaves-3abab43b9/" target="_blank" rel="noopener noreferrer" class="linkedin-link">Acesse o LinkedIn de Nicolle</a>
+                <a href="mailto:nac3@cesar.school">e-mail: nac3@cesar.school</a>
+                <span class="turma">(Design - B)</span>
+
+            </li>
+        </ul>
+        <!-- <ul class="team-list">
             <li><strong>Ana Luiza Vieira Câmara</strong><a href="mailto:alvc@cesar.school">alvc@cesar.school</a></li>
             <li><strong>Anna Elizabete Asfóra Lisbôa Santos</strong><a href="mailto:aeals@cesar.school">aeals@cesar.school</a></li>
             <li><strong>Gabriela Manzi Sena Correia de Araújo</strong><a href="mailto:gmsca@cesar.school">gmsca@cesar.school</a></li>
             <li><strong>Isabela Melo da Silva</strong><a href="mailto:ims2@cesar.school">ims2@cesar.school</a></li>
             <li><strong>João Carlos Soares Sampaio</strong><a href="mailto:jcss4@cesar.school">jcss4@cesar.school</a></li>
             <li><strong>Laís Araújo Moura</strong><a href="mailto:lam2@cesar.school">lam2@cesar.school</a></li>
-        </ul>
+        </ul> -->
     </section>
 
     <a href="{% url 'contact' %}" class="link-card">

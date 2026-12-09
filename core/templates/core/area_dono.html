@@ -38,8 +38,27 @@
                 {% include "core/_campo.html" with campo=user_form.email rotulo="E-mail" %}
                 {% include "core/_campo.html" with campo=user_form.telefone %}
             </div>
-            {% include "core/_campo.html" with campo=user_form.senha %}
-            {% include "core/_campo.html" with campo=user_form.confirmar_senha %}
+            <div class="field">
+                <label for="{{ user_form.senha.id_for_label }}">{{ user_form.senha.label }}</label>
+                <div class="password-wrap">
+                    {{ user_form.senha }}
+                    <button type="button" class="password-toggle" aria-label="Mostrar senha" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+                {{ user_form.senha.errors }}
+            </div>
+
+            <div class="field">
+                <label for="{{ user_form.confirmar_senha.id_for_label }}">{{ user_form.confirmar_senha.label }}</label>
+                <div class="password-wrap">
+                    {{ user_form.confirmar_senha }}
+                    <button type="button" class="password-toggle" aria-label="Mostrar senha" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+                {{ user_form.confirmar_senha.errors }}
+            </div>
 
             {% include "core/_campo.html" with campo=empresa_form.nome_empresa %}
             {% include "core/_campo.html" with campo=empresa_form.segmento %}
@@ -57,4 +76,17 @@
     </section>
 
     <p class="form-footer">Já tem conta? <a href="{% url 'entrar' %}">Entrar</a></p>
+{% endblock %}
+{% block scripts %}
+<script>
+    document.querySelectorAll('.password-toggle').forEach(function (botao) {
+        var campo = botao.parentElement.querySelector('input');
+        botao.addEventListener('click', function () {
+            var mostrar = campo.type === 'password';
+            campo.type = mostrar ? 'text' : 'password';
+            botao.setAttribute('aria-pressed', mostrar);
+            botao.setAttribute('aria-label', mostrar ? 'Esconder senha' : 'Mostrar senha');
+        });
+    });
+</script>
 {% endblock %}
