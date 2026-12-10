@@ -68,4 +68,4 @@ class QuestionarioESGTest(TestCase):
         )
 
         # Each of these actions awards 5 points
-        self.assertEqual(self.empresa.pontuacao_total, 10)
+        self.assertEqual(self.empresa.pontuacao_total, 26)

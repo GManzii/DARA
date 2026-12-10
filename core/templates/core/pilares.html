@@ -57,6 +57,7 @@
                                 <span>
                                     <strong>{{ acao.titulo }}</strong>
                                     {{ acao.descricao }}
+                                    <small class="acao-meta">Ação {{ acao.nivel_nome|lower }} · {{ acao.pontos }} pontos{% if acao.pilares_nomes|length > 1 %} · {{ acao.pilares_nomes|join:" / " }}{% endif %}</small>
                                 </span>
                             </label>
                         </li>
@@ -74,6 +75,7 @@
                                 <span>
                                     <strong>{{ acao.titulo }}</strong>
                                     {{ acao.descricao }}
+                                    <small class="acao-meta">Ação {{ acao.nivel_nome|lower }} · {{ acao.pontos }} pontos{% if acao.pilares_nomes|length > 1 %} · {{ acao.pilares_nomes|join:" / " }}{% endif %}</small>
                                 </span>
                             </label>
                         </li>
@@ -120,6 +122,7 @@
                                 <span>
                                     <strong>{{ acao.titulo }}</strong>
                                     {{ acao.descricao }}
+                                    <small class="acao-meta">Ação {{ acao.nivel_nome|lower }} · {{ acao.pontos }} pontos{% if acao.pilares_nomes|length > 1 %} · {{ acao.pilares_nomes|join:" / " }}{% endif %}</small>
                                 </span>
                             </label>
                         </li>
@@ -137,6 +140,7 @@
                                 <span>
                                     <strong>{{ acao.titulo }}</strong>
                                     {{ acao.descricao }}
+                                    <small class="acao-meta">Ação {{ acao.nivel_nome|lower }} · {{ acao.pontos }} pontos{% if acao.pilares_nomes|length > 1 %} · {{ acao.pilares_nomes|join:" / " }}{% endif %}</small>
                                 </span>
                             </label>
                         </li>
@@ -182,6 +186,7 @@
                                 <span>
                                     <strong>{{ acao.titulo }}</strong>
                                     {{ acao.descricao }}
+                                    <small class="acao-meta">Ação {{ acao.nivel_nome|lower }} · {{ acao.pontos }} pontos{% if acao.pilares_nomes|length > 1 %} · {{ acao.pilares_nomes|join:" / " }}{% endif %}</small>
                                 </span>
                             </label>
                         </li>
@@ -199,6 +204,7 @@
                                 <span>
                                     <strong>{{ acao.titulo }}</strong>
                                     {{ acao.descricao }}
+                                    <small class="acao-meta">Ação {{ acao.nivel_nome|lower }} · {{ acao.pontos }} pontos{% if acao.pilares_nomes|length > 1 %} · {{ acao.pilares_nomes|join:" / " }}{% endif %}</small>
                                 </span>
                             </label>
                         </li>
@@ -216,12 +222,17 @@
         <span class="eyebrow">03 — Evolua</span>
         <h2>Níveis de maturidade</h2>
         <ul class="levels">
-            <li><span class="medal bronze">1</span><span><strong>Cozinha Consciente (Bronze)</strong>Meta de até 50 pontos (mínimo de 4 ações baixas)</span></li>
-            <li><span class="medal prata">2</span><span><strong>Gestão Sustentável (Prata)</strong>Meta superior a 90 pontos (mínimo de 7 ações baixas e 3 médias)</span></li>
-            <li><span class="medal ouro">3</span><span><strong>Referência Local (Ouro)</strong>Meta superior a 130 pontos (até 150 pontos no total)</span></li>
+            <li{% if nivel.numero == 1 %} class="nivel-atual"{% endif %}><span class="medal bronze">1</span><span><strong>Cozinha Consciente (Bronze)</strong>Meta de 50 pontos</span></li>
+            <li{% if nivel.numero == 2 %} class="nivel-atual"{% endif %}><span class="medal prata">2</span><span><strong>Gestão Sustentável (Prata)</strong>Meta superior a 90 pontos</span></li>
+            <li{% if nivel.numero == 3 %} class="nivel-atual"{% endif %}><span class="medal ouro">3</span><span><strong>Referência Local (Ouro)</strong>Meta superior a 130 pontos</span></li>
         </ul>
+
+        {% if nivel %}
+        <div class="pontuacao-resumo" id="pontuacao-resumo">
+            {% include "core/_nivel_texto.html" %}
+        </div>
+        {% endif %}
     </section>
-    <p>Pontuação Total: <strong>{{ empresa.pontuacao_total }}</strong> pontos</p>
 {% endblock %}
 
 
@@ -293,6 +304,24 @@ document.addEventListener('DOMContentLoaded', function () {
         'governanca'
     ];
 
+    const organizadores = [];
+
+    function atualizarPontuacao(dados) {
+        const resumo = document.getElementById('pontuacao-resumo');
+        if (!resumo || dados.nivel_html === undefined) return;
+        resumo.innerHTML = dados.nivel_html;
+        document.querySelectorAll('.levels li').forEach(function (li, i) {
+            li.classList.toggle('nivel-atual', i + 1 === dados.nivel);
+        });
+    }
+
+    function sincronizar(nome, marcado) {
+        document.querySelectorAll('.check-list input[name="' + nome + '"]').forEach(function (cb) {
+            cb.checked = marcado;
+        });
+        organizadores.forEach(function (organizar) { organizar(); });
+    }
+
     formularios.forEach(function (pilar) {
 
         const form = document.getElementById('form-' + pilar);
@@ -318,6 +347,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Organiza as ações que vieram do questionário inicial
         organizarAcoes();
+        organizadores.push(organizarAcoes);
 
         form.addEventListener('change', async function (event) {
 
@@ -326,8 +356,8 @@ document.addEventListener('DOMContentLoaded', function () {
             const checkbox = event.target;
             const estadoAnterior = !checkbox.checked;
 
-            // Move o card imediatamente
-            organizarAcoes();
+            // Ações de mais de um pilar aparecem em várias abas: mantém todas iguais
+            sincronizar(checkbox.name, checkbox.checked);
 
             try {
                 const resposta = await fetch(window.location.pathname, {
@@ -348,9 +378,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     throw new Error('Falha ao salvar.');
                 }
 
+                atualizarPontuacao(resultado);
+
             } catch (erro) {
                 checkbox.checked = estadoAnterior;
-                organizarAcoes();
+                sincronizar(checkbox.name, estadoAnterior);
 
                 alert('Não foi possível salvar a alteração.');
                 console.error(erro);

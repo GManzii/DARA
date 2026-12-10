@@ -28,6 +28,8 @@ from django.views.decorators.http import require_POST
 from django.core.cache import cache
 from decimal import Decimal, InvalidOperation
 from .models import DadosFinanceirosEmpresa, HistoricoRentabilidadeAnual
+from . import esg
+from django.template.loader import render_to_string
 from .forms import DadosFinanceirosForm
 from .rentabilidade import calcular_rentabilidade_esg
 
@@ -216,141 +218,7 @@ def pilares(request):
         else:
             empresa = request.user.empresas.first()
 
-    pilares_acoes = {
-        'ambiental': [
-            {
-                'campo': 'esg_01_higiene_manipulacao',
-                'titulo': 'Higiene e Manipulação Segura',
-                'descricao': 'Garantir que 100% da equipe siga as normas de higiene e controle de temperatura dos alimentos.',
-            },
-            {
-                'campo': 'esg_02_separacao_lixo',
-                'titulo': 'Separação Simples de Lixo',
-                'descricao': 'Lixeiras separadas para resíduos orgânicos e recicláveis na cozinha e no atendimento.',
-            },
-            {
-                'campo': 'esg_03_coleta_oleo',
-                'titulo': 'Coleta de Óleo Usado',
-                'descricao': 'Armazenar o óleo de fritura em recipientes adequados e entregar a coletores credenciados.',
-            },
-            {
-                'campo': 'esg_04_combate_desperdicio',
-                'titulo': 'Combate ao Desperdício Visível',
-                'descricao': 'Avisos amigáveis para conscientizar clientes sobre o desperdício em buffets ou pratos.',
-            },
-            {
-                'campo': 'esg_06_recibos_digitais',
-                'titulo': 'Comandas e Recibos Digitais',
-                'descricao': 'Adotar comandas eletrônicas e enviar nota fiscal por e-mail ou WhatsApp para poupar papel.',
-            },
-            {
-                'campo': 'esg_07_aeradores_torneiras',
-                'titulo': 'Aeradores nas Torneiras',
-                'descricao': 'Instalar adaptadores de vazão nas pias da cozinha e nos banheiros para poupar água.',
-            },
-            {
-                'campo': 'esg_09_descarte_lampadas_baterias',
-                'titulo': 'Descarte de Lâmpadas e Baterias',
-                'descricao': 'Separar lâmpadas queimadas e pilhas para destinação em pontos de coleta da cidade.',
-            },
-            {
-                'campo': 'esg_11_apagando_luz',
-                'titulo': 'Rotina Apagando Luz',
-                'descricao': 'Procedimento para desligar luzes e aparelhos em estoques, vestiários e ambientes vazios.',
-            },
-            {
-                'campo': 'esg_12_uso_consciente_embalagens',
-                'titulo': 'Uso Consciente de Embalagens',
-                'descricao': 'Perguntar no delivery se o cliente realmente precisa de talheres e guardanapos descartáveis.',
-            },
-            {
-                'campo': 'esg_14_troca_descartaveis',
-                'titulo': 'Troca Gradual de Descartáveis',
-                'descricao': 'Substituir recipientes de plástico por embalagens de papel kraft ou biodegradáveis.',
-            },
-            {
-                'campo': 'esg_16_compra_produtor_local',
-                'titulo': 'Compra na Feira / Produtor Local',
-                'descricao': 'Comprar ingredientes hortifrúti diretamente de feirantes ou agricultores da região.',
-            },
-            {
-                'campo': 'esg_18_compostagem_basica',
-                'titulo': 'Compostagem Básica',
-                'descricao': 'Encaminhar restos vegetais e cascas cruas para hortas comunitárias ou composteiras locais.',
-            },
-            {
-                'campo': 'esg_22_equipamentos_inverter',
-                'titulo': 'Equipamentos Inverter / Eficientes',
-                'descricao': 'Trocar geladeiras e freezers antigos por modelos com selo Procel A ou tecnologia Inverter.',
-            },
-            {
-                'campo': 'esg_25_energia_solar',
-                'titulo': 'Energia Solar (Alugada ou Própria)',
-                'descricao': 'Aderir a cooperativas regionais de energia solar para consumir eletricidade 100% limpa.',
-            },
-        ],
-
-        'social': [
-            {
-                'campo': 'esg_05_cardapio_transparente',
-                'titulo': 'Cardápio Transparente',
-                'descricao': 'Sinalizar claramente ingredientes, pratos vegetarianos/veganos e presença de alergênicos.',
-            },
-            {
-                'campo': 'esg_13_doacao_excedente',
-                'titulo': 'Doação do Excedente Limpo',
-                'descricao': 'Parceria com ONGs para doação segura de alimentos preparados que não foram servidos.',
-            },
-            {
-                'campo': 'esg_15_apoio_anti_lesao',
-                'titulo': 'Compressas e Apoio Anti-Lesão',
-                'descricao': 'Pausas ativas e orientação postural para cozinheiros e atendentes que passam horas em pé.',
-            },
-            {
-                'campo': 'esg_19_folga_aniversario_bem_estar',
-                'titulo': 'Folga de Aniversário ou Benefício',
-                'descricao': 'Oferecer folga no aniversário ou pequenos incentivos de saúde/estudo para os funcionários.',
-            },
-            {
-                'campo': 'esg_20_treinamento_diversidade',
-                'titulo': 'Treinamento Sobre Diversidade',
-                'descricao': 'Orientar a equipe sobre respeito e atendimento inclusivo a todos os perfis de clientes.',
-            },
-            {
-                'campo': 'esg_23_opcoes_plant_based',
-                'titulo': 'Opções Plant-Based no Cardápio',
-                'descricao': 'Desenvolver e promover pratos saborosos 100% à base de plantas para incentivar a redução de carne.',
-            },
-        ],
-
-        'governanca': [
-            {
-                'campo': 'esg_08_organizacao_pvps',
-                'titulo': 'Organização PVPS no Estoque',
-                'descricao': "Aplicar a regra 'Primeiro que Vence, Primeiro que Sai' para evitar perdas de insumos.",
-            },
-            {
-                'campo': 'esg_10_caixa_sugestoes',
-                'titulo': 'Caixa de Sugestões / Denúncias',
-                'descricao': 'Canal simples (caixinha física ou WhatsApp) para escutar a equipe de forma confidencial.',
-            },
-            {
-                'campo': 'esg_17_planilha_perdas',
-                'titulo': 'Planilha de Perdas na Produção',
-                'descricao': 'Pesar e registrar o desperdício diário do pré-preparo para ajustar o volume de compras.',
-            },
-            {
-                'campo': 'esg_21_ovos_cage_free_compra_etica',
-                'titulo': 'Ovos Cage-Free e Compra Ética',
-                'descricao': 'Priorizar ovos de galinhas livres de gaiola e carnes de fornecedores com certificado de manejo.',
-            },
-            {
-                'campo': 'esg_24_selo_certificacao_local',
-                'titulo': 'Selo ou Certificação Local',
-                'descricao': 'Obter selos municipais de sustentabilidade, qualidade sanitária ou Lixo Zero.',
-            },
-        ],
-    }
+    pilares_acoes = esg.acoes_por_pilar()
 
     if request.method == 'POST' and empresa and not eh_funcionario:
         nome_pilar = request.POST.get('pilar')
@@ -371,13 +239,21 @@ def pilares(request):
         empresa.save(update_fields=campos)
 
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-            return JsonResponse({'success': True})
+            nivel = esg.nivel_maturidade(empresa)
+            return JsonResponse({
+                'success': True,
+                'pontos': nivel['pontos'],
+                'nivel': nivel['numero'],
+                'nivel_html': render_to_string('core/_nivel_texto.html', {'nivel': nivel}),
+            })
 
         return redirect('pilares')
 
     context = {
         'pode_editar': (empresa is not None and not eh_funcionario),
         'empresa': empresa,
+        'pontuacao_maxima': esg.PONTUACAO_MAXIMA,
+        'nivel': esg.nivel_maturidade(empresa) if empresa else None,
     }
 
     for nome_pilar, acoes in pilares_acoes.items():
@@ -494,34 +370,6 @@ def perfil(request):
         funcionario = request.user.perfil_funcionario
         empresa = funcionario.empresa
 
-        catalogo_esg = [
-            ('E', 'Ambiental (E)', 'ambiental', 'esg_01_higiene_manipulacao', 'Higiene e Manipulação Segura', 'Garantir que 100% da equipe siga as normas de higiene e controle de temperatura dos alimentos.'),
-            ('E', 'Ambiental (E)', 'ambiental', 'esg_02_separacao_lixo', 'Separação Simples de Lixo', 'Lixeiras separadas para resíduos orgânicos e recicláveis na cozinha e no atendimento.'),
-            ('E', 'Ambiental (E)', 'ambiental', 'esg_03_coleta_oleo', 'Coleta de Óleo Usado', 'Armazenar o óleo de fritura em recipientes adequados e entregar a coletores credenciados.'),
-            ('E', 'Ambiental (E)', 'ambiental', 'esg_04_combate_desperdicio', 'Combate ao Desperdício Visível', 'Avisos amigáveis para conscientizar clientes sobre o desperdício em buffets ou pratos.'),
-            ('E', 'Ambiental (E)', 'ambiental', 'esg_06_recibos_digitais', 'Comandas e Recibos Digitais', 'Adotar comandas eletrônicas e enviar nota fiscal por e-mail ou WhatsApp para poupar papel.'),
-            ('E', 'Ambiental (E)', 'ambiental', 'esg_07_aeradores_torneiras', 'Aeradores nas Torneiras', 'Instalar adaptadores de vazão nas pias da cozinha e nos banheiros para poupar água.'),
-            ('E', 'Ambiental (E)', 'ambiental', 'esg_09_descarte_lampadas_baterias', 'Descarte de Lâmpadas e Baterias', 'Separar lâmpadas queimadas e pilhas para destinação em pontos de coleta da cidade.'),
-            ('E', 'Ambiental (E)', 'ambiental', 'esg_11_apagando_luz', 'Rotina Apagando Luz', 'Procedimento para desligar luzes e aparelhos em estoques, vestiários e ambientes vazios.'),
-            ('E', 'Ambiental (E)', 'ambiental', 'esg_12_uso_consciente_embalagens', 'Uso Consciente de Embalagens', 'Perguntar no delivery se o cliente realmente precisa de talheres e guardanapos descartáveis.'),
-            ('E', 'Ambiental (E)', 'ambiental', 'esg_14_troca_descartaveis', 'Troca Gradual de Descartáveis', 'Substituir recipientes de plástico por embalagens de papel kraft ou biodegradáveis.'),
-            ('E', 'Ambiental (E)', 'ambiental', 'esg_16_compra_produtor_local', 'Compra na Feira / Produtor Local', 'Comprar ingredientes hortifrúti diretamente de feirantes ou agricultores da região.'),
-            ('E', 'Ambiental (E)', 'ambiental', 'esg_18_compostagem_basica', 'Compostagem Básica', 'Encaminhar restos vegetais e cascas cruas para hortas comunitárias ou composteiras locais.'),
-            ('E', 'Ambiental (E)', 'ambiental', 'esg_22_equipamentos_inverter', 'Equipamentos Inverter / Eficientes', 'Trocar geladeiras e freezers antigos por modelos com selo Procel A ou tecnologia Inverter.'),
-            ('E', 'Ambiental (E)', 'ambiental', 'esg_25_energia_solar', 'Energia Solar (Alugada ou Própria)', 'Aderir a cooperativas regionais de energia solar para consumir eletricidade 100% limpa.'),
-            ('S', 'Social (S)', 'social', 'esg_05_cardapio_transparente', 'Cardápio Transparente', 'Sinalizar claramente ingredientes, pratos vegetarianos/veganos e presença de alergênicos.'),
-            ('S', 'Social (S)', 'social', 'esg_13_doacao_excedente', 'Doação do Excedente Limpo', 'Parceria com ONGs para doação segura de alimentos preparados que não foram servidos.'),
-            ('S', 'Social (S)', 'social', 'esg_15_apoio_anti_lesao', 'Compressas e Apoio Anti-Lesão', 'Pausas ativas e orientação postural para cozinheiros e atendentes que passam horas em pé.'),
-            ('S', 'Social (S)', 'social', 'esg_19_folga_aniversario_bem_estar', 'Folga de Aniversário ou Benefício', 'Oferecer folga no aniversário ou pequenos incentivos de saúde/estudo para os funcionários.'),
-            ('S', 'Social (S)', 'social', 'esg_20_treinamento_diversidade', 'Treinamento Sobre Diversidade', 'Orientar a equipe sobre respeito e atendimento inclusivo a todos os perfis de clientes.'),
-            ('S', 'Social (S)', 'social', 'esg_23_opcoes_plant_based', 'Opções Plant-Based no Cardápio', 'Desenvolver e promover pratos saborosos 100% à base de plantas para incentivar a redução de carne.'),
-            ('G', 'Governança (G)', 'governanca', 'esg_08_organizacao_pvps', 'Organização PVPS no Estoque', "Aplicar a regra 'Primeiro que Vence, Primeiro que Sai' para evitar perdas de insumos."),
-            ('G', 'Governança (G)', 'governanca', 'esg_10_caixa_sugestoes', 'Caixa de Sugestões / Denúncias', 'Canal simples (caixinha física ou WhatsApp) para escutar a equipe de forma confidencial.'),
-            ('G', 'Governança (G)', 'governanca', 'esg_17_planilha_perdas', 'Planilha de Perdas na Produção', 'Pesar e registrar o desperdício diário do pré-preparo para ajustar o volume de compras.'),
-            ('G', 'Governança (G)', 'governanca', 'esg_21_ovos_cage_free_compra_etica', 'Ovos Cage-Free e Compra Ética', 'Priorizar ovos de galinhas livres de gaiola e carnes de fornecedores com certificado de manejo.'),
-            ('G', 'Governança (G)', 'governanca', 'esg_24_selo_certificacao_local', 'Selo ou Certificação Local', 'Obter selos municipais de sustentabilidade, qualidade sanitária ou Lixo Zero.'),
-        ]
-
         lista_metas = []
         resumo_pilares = {
             'ambiental': {'concluidas': 0, 'total': 0, 'percentual': 0},
@@ -529,17 +377,21 @@ def perfil(request):
             'governanca': {'concluidas': 0, 'total': 0, 'percentual': 0},
         }
 
-        for sigla, nome_pilar, chave, campo, titulo, descricao in catalogo_esg:
-            concluida = bool(getattr(empresa, campo, False)) if empresa else False
-            resumo_pilares[chave]['total'] += 1
-            if concluida:
-                resumo_pilares[chave]['concluidas'] += 1
+        for acao in esg.acoes():
+            concluida = bool(getattr(empresa, acao['campo'], False)) if empresa else False
+            for chave in acao['pilares']:
+                resumo_pilares[chave]['total'] += 1
+                if concluida:
+                    resumo_pilares[chave]['concluidas'] += 1
 
             lista_metas.append({
-                'pilar_sigla': sigla,
-                'pilar_nome': nome_pilar,
-                'titulo': titulo,
-                'descricao': descricao,
+                'pilares': [
+                    {'sigla': sigla, 'nome': f"{nome} ({sigla})"}
+                    for sigla, nome in zip(acao['siglas'], acao['pilares_nomes'])
+                ],
+                'pilar_siglas': ' '.join(acao['siglas']),
+                'titulo': acao['titulo'],
+                'descricao': acao['descricao'],
                 'concluida': concluida,
             })
 
@@ -684,16 +536,9 @@ def perfil(request):
     percentual_esg = metas_cumpridas / total_metas if total_metas > 0 else 0
     percentual_metas_int = int(percentual_esg * 100)
 
-    if percentual_metas_int >= 100:
-        nivel_esg = 5
-    elif percentual_metas_int >= 75:
-        nivel_esg = 4
-    elif percentual_metas_int >= 50:
-        nivel_esg = 3
-    elif percentual_metas_int >= 25:
-        nivel_esg = 2
-    else:
-        nivel_esg = 1
+    nivel = esg.nivel_maturidade(empresa) if empresa else None
+    metas_por_pilar = esg.resumo_por_pilar(empresa) if empresa else []
+    equilibrio = esg.equilibrio_pilares(metas_por_pilar) if empresa else None
 
     rentabilidade = calcular_rentabilidade_esg(empresa)
 
@@ -718,7 +563,9 @@ def perfil(request):
         'total_metas': total_metas,
         'metas_cumpridas': metas_cumpridas,
         'percentual_metas': percentual_metas_int,
-        'nivel_esg': nivel_esg,
+        'nivel': nivel,
+        'metas_por_pilar': metas_por_pilar,
+        'equilibrio': equilibrio,
         'total_comunidades': 0,
         'fin_form': fin_form,
         'rentabilidade': rentabilidade,

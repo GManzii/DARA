@@ -55,17 +55,17 @@ class ChecklistE2ETest(LiveServerTestCase):
 
             try:
                 # Open ESG checklist
-                page.goto(f"{self.live_server_url}/pilares/")
+                page.goto(f"{self.live_server_url}/pilares/#social")
 
                 checkbox = page.locator(
-                    'input[name="esg_01_higiene_manipulacao"]'
+                    '#form-social input[name="esg_01_higiene_manipulacao"]'
                 )
 
                 expect(checkbox).to_be_enabled()
                 checkbox.check()
 
-                # Submit the Ambiental checklist
-                page.locator("#form-ambiental").evaluate(
+                # Submit the Social checklist
+                page.locator("#form-social").evaluate(
                     "(form) => form.requestSubmit()"
                 )
 
@@ -75,18 +75,18 @@ class ChecklistE2ETest(LiveServerTestCase):
                 page.reload()
 
                 checkbox = page.locator(
-                    'input[name="esg_01_higiene_manipulacao"]'
+                    '#form-social input[name="esg_01_higiene_manipulacao"]'
                 )
                 expect(checkbox).to_be_checked()
 
                 # Verify score displayed in the browser
                 expect(
-                    page.get_by_text("Pontuação Total: 5 pontos")
-                ).to_be_visible()
+                    page.locator("#pontuacao-total")
+                ).to_have_text("13")
 
             finally:
                 browser.close()
 
         # Query Django's database after Playwright has stopped
         self.empresa.refresh_from_db()
-        self.assertEqual(self.empresa.pontuacao_total, 5)
+        self.assertEqual(self.empresa.pontuacao_total, 13)

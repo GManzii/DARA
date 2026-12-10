@@ -494,6 +494,7 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
 .check-item input[type="checkbox"]:checked { background: var(--pilar); }
 .check-item input[type="checkbox"]:checked::after { transform: rotate(45deg) scale(1); }
 .check-item:has(input:checked) { background: #fff; border-color: var(--pilar); }
+.check-item .acao-meta { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--pilar); opacity: .8; }
 
 /* Níveis de maturidade */
 .levels { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
@@ -518,6 +519,20 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
 .medal.bronze { background: #a5683a; }
 .medal.prata { background: #8d9182; }
 .medal.ouro { background: #c49a2c; }
+.levels li { padding: 8px 10px; margin: 0 -10px; border-radius: 12px; border: 1px solid transparent; transition: background .2s, border-color .2s; }
+.levels li.nivel-atual { background: #f8f5ec; border-color: #e5dfcc; }
+.levels li.nivel-atual strong::after { content: "Seu nível"; display: inline-block; white-space: nowrap; margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: var(--musgo); color: #fff; font-size: 0.7rem; font-weight: 700; vertical-align: middle; }
+
+/* Pontuação da empresa (aba Pilares) */
+.pontuacao-resumo { margin-top: 20px; padding-top: 18px; border-top: 1px solid #ece6d6; display: grid; gap: 10px; }
+.pontuacao-topo { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.pontuacao-topo .eyebrow { margin: 0; }
+.pontuacao-valor { font-size: 0.95rem; color: var(--texto-suave); }
+.pontuacao-valor strong { font-size: 1.9rem; color: var(--musgo); font-weight: 700; margin-right: 2px; }
+.pontuacao-barra { height: 8px; border-radius: 8px; background: #ece6d6; overflow: hidden; }
+.pontuacao-barra span { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, #a5683a 0%, #8d9182 50%, #c49a2c 100%); transition: width .3s; }
+.pontuacao-nivel { margin: 0; font-size: 0.9rem; color: var(--texto-suave); }
+.pontuacao-nivel strong { color: var(--musgo); }
 
 /* --------------------------------------------------------------------------
    5. Formulários
@@ -1671,6 +1686,7 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
 
 .pilar-pill {
     display: inline-block;
+    margin: 2px 0;
     padding: 4px 10px;
     border-radius: 12px;
     font-size: 12px;
@@ -2329,6 +2345,12 @@ h1.user-name, h2.company-name, h3 {
     font-size: 14px;
 }
 
+a.badge-level { text-decoration: none; color: #ffffff; }
+.level-pontos { font-size: 12px; opacity: .85; }
+.badge-level-bronze { background-color: #a5683a; }
+.badge-level-prata { background-color: #8d9182; }
+.badge-level-ouro { background-color: #c49a2c; }
+
 /* Metas ESG */
 .goals-header {
     display: flex;
@@ -2722,3 +2744,44 @@ h1.user-name, h2.company-name, h3 {
 @media (prefers-reduced-motion: reduce) {
     .pedro-card-img, .pedro-msg, .pedro-digitando span { animation: none; }
 }
+
+/* Equilíbrio entre os pilares (card Metas ESG do perfil) */
+.pilares-balanco { margin-top: 20px; padding-top: 18px; border-top: 1px solid #ece6d6; }
+.pilares-balanco .eyebrow { display: block; margin-bottom: 12px; }
+.pilares-balanco-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.pilar-balanco-ambiental { --cor-pilar: var(--ambiental); }
+.pilar-balanco-social { --cor-pilar: var(--social); }
+.pilar-balanco-governanca { --cor-pilar: var(--governanca); }
+.pilar-balanco-topo { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 0.92rem; }
+.pilar-balanco-nome { font-weight: 700; color: var(--cor-pilar); }
+.pilar-balanco-conta { color: var(--texto-suave); font-size: 0.85rem; }
+.pilar-balanco-conta strong { color: var(--cor-pilar); font-size: 1.05rem; }
+.pilar-balanco-barra { height: 8px; border-radius: 8px; background: #ece6d6; overflow: hidden; }
+.pilar-balanco-barra span { display: block; height: 100%; border-radius: 8px; background: var(--cor-pilar); transition: width .3s; }
+.pilar-balanco-dica { margin: 14px 0 0; font-size: 0.88rem; color: var(--texto-suave); line-height: 1.5; }
+.pilar-balanco-dica strong { color: var(--musgo); }
+.pilar-balanco-dica a { color: var(--social); font-weight: 700; margin-left: 4px; white-space: nowrap; }
+
+/* Contador de metas sem quebrar em colunas estreitas */
+.goals-header { gap: 12px; }
+.goals-count { white-space: nowrap; }
+
+/* Perfil em tela larga: cards da mesma linha com a mesma altura */
+@media (min-width: 768px) {
+    .perfil-grid { align-items: stretch; }
+    .perfil-grid > .card-user-profile,
+    .perfil-grid > .card-company { align-items: center; }
+}
+
+/* Tela cheia: Metas ocupa a coluna da direita em duas linhas;
+   Perfil e Empresa em cima, atalhos embaixo ocupando as duas colunas */
+@media (min-width: 1100px) {
+    .perfil-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .perfil-grid > .card-esg-goals { grid-column: 3; grid-row: span 2; }
+    .perfil-grid > .card-stats-list { grid-column: 1 / 3; }
+    .perfil-grid > .card-chart,
+    .perfil-grid > .messages { grid-column: 1 / -1; }
+}
+/* Nome da empresa cabe ao lado do selo de nível, mesmo em celular */
+.card-company .company-info { min-width: 0; }
+.card-company .company-name { font-size: clamp(1.1rem, 4.5vw, 1.4rem); hyphens: auto; overflow-wrap: break-word; }

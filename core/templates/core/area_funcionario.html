@@ -187,7 +187,7 @@
                 <tbody>
                     {% for meta in lista_metas %}
                     <tr class="meta-colab-row"
-                        data-pilar="{{ meta.pilar_sigla }}"
+                        data-pilar="{{ meta.pilar_siglas }}"
                         data-status="{% if meta.concluida %}CUMPRIDA{% else %}PENDENTE{% endif %}"
                         data-busca="{{ meta.titulo|lower }} {{ meta.descricao|lower }}">
                         <td>
@@ -197,7 +197,7 @@
                             </div>
                         </td>
                         <td>
-                            <span class="pilar-pill pilar-{{ meta.pilar_sigla }}">{{ meta.pilar_nome }}</span>
+                            {% for pilar in meta.pilares %}<span class="pilar-pill pilar-{{ pilar.sigla }}">{{ pilar.nome }}</span> {% endfor %}
                         </td>
                         <td>
                             {% if meta.concluida %}
@@ -241,7 +241,7 @@
     function filtrarMetasColab() {
         const termo = document.getElementById('busca-metas-colab').value.toLowerCase().trim();
         document.querySelectorAll('.meta-colab-row').forEach(row => {
-            const batePilar = (pilarColabAtual === 'TODOS' || row.dataset.pilar === pilarColabAtual);
+            const batePilar = (pilarColabAtual === 'TODOS' || row.dataset.pilar.split(' ').includes(pilarColabAtual));
             const bateStatus = (statusColabAtual === 'TODOS' || row.dataset.status === statusColabAtual);
             const bateBusca = (!termo || row.dataset.busca.includes(termo));
             row.style.display = (batePilar && bateStatus && bateBusca) ? '' : 'none';

@@ -63,17 +63,18 @@
                 <span class="eyebrow">Sua empresa</span>
                 {% if empresa and empresa.nome_empresa %}
                     <h2 class="company-name">{{ empresa.nome_empresa }}</h2>
-                    <p class="company-status">Em evolução sustentável</p>
+                    <p class="company-status">{% if nivel.numero %}{{ nivel.nome }} ({{ nivel.medalha }}){% else %}Em evolução sustentável{% endif %}</p>
                 {% else %}
                     <h2 class="company-name">Sem empresa vinculada</h2>
                     <p class="company-status">Preencha o questionário para cadastrar sua empresa.</p>
                 {% endif %}
             </div>
         </div>
-        <div class="badge-level">
+        <a href="{% url 'pilares' %}" class="badge-level badge-level-{{ nivel.classe|default:'inicial' }}" title="Ver níveis de maturidade">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
-            <span class="level-text">Nível {{ nivel_esg|default:1 }}</span>
-        </div>
+            <span class="level-text">Nível {{ nivel.numero|default:0 }}</span>
+            <span class="level-pontos">{{ nivel.pontos|default:0 }} pontos</span>
+        </a>
     </section>
 
     <!-- 3. Card Metas ESG Cumpridas -->
@@ -86,6 +87,31 @@
             <div class="progress-bar" style="width: {{ percentual_metas }}%;"></div>
         </div>
         <p class="progress-subtitle">Você concluiu {{ percentual_metas }}% das metas deste ciclo.</p>
+
+        {% if metas_por_pilar %}
+        <div class="pilares-balanco">
+            <span class="eyebrow">Equilíbrio entre os pilares</span>
+            <ul class="pilares-balanco-lista">
+                {% for pilar in metas_por_pilar %}
+                <li class="pilar-balanco pilar-balanco-{{ pilar.chave }}">
+                    <div class="pilar-balanco-topo">
+                        <span class="pilar-balanco-nome">{{ pilar.nome }}</span>
+                        <span class="pilar-balanco-conta"><strong>{{ pilar.concluidas }}</strong> / {{ pilar.total }}</span>
+                    </div>
+                    <div class="pilar-balanco-barra"><span style="width: {{ pilar.percentual }}%"></span></div>
+                </li>
+                {% endfor %}
+            </ul>
+            <p class="pilar-balanco-dica">
+                {% if equilibrio %}
+                    Seu pilar mais forte é <strong>{{ equilibrio.forte.nome }}</strong> ({{ equilibrio.forte.percentual }}%). Dê atenção a <strong>{{ equilibrio.fraco.nome }}</strong> ({{ equilibrio.fraco.percentual }}%) para equilibrar.
+                {% else %}
+                    Os três pilares estão equilibrados.
+                {% endif %}
+                <a href="{% url 'pilares' %}{% if equilibrio %}#{{ equilibrio.fraco.chave }}{% endif %}">Ver ações</a>
+            </p>
+        </div>
+        {% endif %}
     </section>
 
     <!-- 4. Lista de Atalhos e Métricas Dinâmicas -->

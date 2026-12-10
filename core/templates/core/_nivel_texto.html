@@ -1,0 +1,13 @@
+<div class="pontuacao-topo">
+    <span class="eyebrow">Sua pontuação</span>
+    <span class="pontuacao-valor"><strong id="pontuacao-total">{{ nivel.pontos }}</strong> pontos</span>
+</div>
+<div class="pontuacao-barra"><span style="width: {{ nivel.percentual }}%"></span></div>
+<p class="pontuacao-nivel">
+    {% if nivel.proximo %}
+        Faltam <strong>{{ nivel.faltam }} ponto{{ nivel.faltam|pluralize }}</strong> para o <strong>Nível {{ nivel.proximo.numero }} — {{ nivel.proximo.nome }} ({{ nivel.proximo.medalha }})</strong>.
+    {% else %}
+        Parabéns! Você alcançou o nível máximo: <strong>{{ nivel.nome }} ({{ nivel.medalha }})</strong>.
+    {% endif %}
+    {% if nivel.numero and nivel.proximo %}Seu nível atual: {{ nivel.nome }} ({{ nivel.medalha }}).{% endif %}
+</p>
