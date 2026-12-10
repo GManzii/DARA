@@ -5,7 +5,7 @@
 {% block app_class %}app-comunidade{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{% static 'comunidade/css/feed.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'comunidade/css/feed.css' %}?v=4">
 
 <div class="comunidade-container-unico">
     <!-- Barra de navegação superior para voltar ao perfil -->
@@ -43,10 +43,8 @@
                 {% for post in postagens %}
                 <article class="post-card-oliva" id="post-{{ post.id }}">
                     <div class="post-avatar-circulo {% cycle 'avatar-verde' 'avatar-terracota-post' 'avatar-vinho' %}">
-                        {% if post.autor.perfil_usuario.foto %}
-                            <img src="{{ post.autor.perfil_usuario.foto.url }}" alt="{{ post.autor.get_full_name|default:post.autor.username }}" class="post-avatar-img">
-                        {% elif post.autor.perfil_comunidade.foto %}
-                            <img src="{{ post.autor.perfil_comunidade.foto.url }}" alt="{{ post.autor.get_full_name|default:post.autor.username }}" class="post-avatar-img">
+                        {% if post.autor_foto %}
+                            <img src="{{ post.autor_foto }}" alt="{{ post.autor.get_full_name|default:post.autor.username }}" class="post-avatar-img">
                         {% else %}
                             {{ post.autor.first_name|default:post.autor.username|slice:":1"|upper }}
                         {% endif %}
@@ -54,7 +52,10 @@
 
                     <div class="post-conteudo-box">
                         <div class="post-meta-topo">
-                            <span class="post-autor-nome">{{ post.autor.get_full_name|default:post.autor.username }}</span>
+                            <span class="post-autor-nome">
+                                {{ post.autor.get_full_name|default:post.autor.username }}
+                                {% if post.autor_empresa %}<span class="autor-empresa">· {{ post.autor_empresa }}</span>{% endif %}
+                            </span>
 
                             <div class="post-topo-acoes">
                                 <span class="post-tag-pill">{{ post.get_categoria_display }}</span>
@@ -100,15 +101,18 @@
                                 {% for comentario in post.comentarios.all %}
                                 <div class="comentario-item" id="comentario-{{ comentario.id }}">
                                     <div class="comentario-avatar">
-                                        {% if comentario.usuario.perfil_comunidade.foto %}
-                                            <img src="{{ comentario.usuario.perfil_comunidade.foto.url }}" alt="" class="post-avatar-img">
+                                        {% if comentario.autor_foto %}
+                                            <img src="{{ comentario.autor_foto }}" alt="" class="post-avatar-img">
                                         {% else %}
                                             {{ comentario.usuario.first_name|default:comentario.usuario.username|slice:":1"|upper }}
                                         {% endif %}
                                     </div>
                                     <div class="comentario-corpo">
                                         <div class="comentario-topo">
-                                            <span class="comentario-autor">{{ comentario.usuario.get_full_name|default:comentario.usuario.username }}</span>
+                                            <span class="comentario-autor">
+                                                {{ comentario.usuario.get_full_name|default:comentario.usuario.username }}
+                                                {% if comentario.autor_empresa %}<span class="autor-empresa">· {{ comentario.autor_empresa }}</span>{% endif %}
+                                            </span>
                                             <div>
                                                 <span class="comentario-data">{{ comentario.data_comentario|date:"d/m/Y H:i" }}</span>
                                                 {% if comentario.usuario == request.user or request.user.is_superuser %}
@@ -255,7 +259,7 @@
                     <div class="comentario-avatar">${avatarHtml}</div>
                     <div class="comentario-corpo">
                         <div class="comentario-topo">
-                            <span class="comentario-autor">${escaparHtml(dados.autor)}</span>
+                            <span class="comentario-autor">${escaparHtml(dados.autor)}${dados.empresa ? ` <span class="autor-empresa">· ${escaparHtml(dados.empresa)}</span>` : ''}</span>
                             <div>
                                 <span class="comentario-data">${escaparHtml(dados.data)}</span>
                                 <button type="button"

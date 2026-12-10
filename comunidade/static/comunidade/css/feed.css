@@ -216,6 +216,12 @@
     color: #2D3E24;
 }
 
+/* Nome da empresa ao lado do nome da pessoa (posts e comentários) */
+.autor-empresa {
+    font-weight: 500;
+    color: #6B7355;
+}
+
 .post-topo-acoes {
     display: flex;
     align-items: center;

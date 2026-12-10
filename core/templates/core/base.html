@@ -104,6 +104,9 @@
             <li><a href="{% url 'perfil' %}">Perfil</a></li>
             <li><a href="{% url 'pilares' %}">Pilares ESG</a></li>
             <li><a href="{% url 'conversas' %}">Conversas</a></li>
+            {% if user.perfil_funcionario.acesso_comunidade %}
+                <li><a href="{% url 'comunidade_feed' %}">Comunidade</a></li>
+            {% endif %}
             <li><a href="{% url 'about' %}">Sobre nós</a></li>
             <li><a href="{% url 'contact' %}">Fale conosco</a></li>
         </ul>
@@ -119,6 +122,9 @@
             {% if user.is_authenticated %}
                 <li><a href="{% url 'conversas' %}">Conversas</a></li>
                 {% with empresa=user.empresas.first %}
+                    {% if empresa %}
+                        <li><a href="{% url 'comunidade_feed' %}">Comunidade</a></li>
+                    {% endif %}
                     {% if empresa and not empresa.questionario_respondido %}
                         <li><a href="{% url 'questionario_esg' %}">Questionário ESG</a></li>
                     {% endif %}

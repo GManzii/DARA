@@ -16,6 +16,32 @@ def usuario_tem_acesso_comunidade(usuario):
     return False
 
 
+def _foto_url(usuario):
+    """URL da foto de perfil, ou '' se não houver.
+
+    A foto enviada na tela de Perfil fica em perfil_usuario;
+    perfil_comunidade é o legado, usado só como reserva.
+    """
+    for relacao in ('perfil_usuario', 'perfil_comunidade'):
+        perfil = getattr(usuario, relacao, None)
+        if perfil is not None and perfil.foto:
+            return perfil.foto.url
+    return ''
+
+
+def _nome_empresa(usuario):
+    """Nome da empresa do usuário (funcionário ou dono), ou '' se não tiver.
+
+    Usa .all() em vez de .first() para aproveitar o prefetch do feed.
+    """
+    funcionario = getattr(usuario, "perfil_funcionario", None)
+    if funcionario is not None:
+        return funcionario.empresa.nome_empresa
+    for empresa in usuario.empresas.all():
+        return empresa.nome_empresa
+    return ''
+
+
 def comunidade_required(view_func):
     @wraps(view_func)
     @login_required
@@ -39,9 +65,23 @@ def feed(request):
             )
             return redirect('comunidade_feed')
 
+    # Autor do post e autor de cada comentário precisam de foto e empresa.
     postagens = list(
-        Publicacao.objects.select_related('autor', 'autor__perfil_comunidade', 'autor__perfil_usuario')
-        .prefetch_related('curtidas', 'comentarios__usuario', 'comentarios__usuario__perfil_comunidade')
+        Publicacao.objects.select_related(
+            'autor',
+            'autor__perfil_comunidade',
+            'autor__perfil_usuario',
+            'autor__perfil_funcionario__empresa',
+        )
+        .prefetch_related(
+            'curtidas',
+            'autor__empresas',
+            'comentarios__usuario',
+            'comentarios__usuario__perfil_comunidade',
+            'comentarios__usuario__perfil_usuario',
+            'comentarios__usuario__perfil_funcionario__empresa',
+            'comentarios__usuario__empresas',
+        )
         .all()
     )
 
@@ -51,6 +91,11 @@ def feed(request):
     )
     for post in postagens:
         post.curtido_por_mim = post.id in curtidas_ids
+        post.autor_foto = _foto_url(post.autor)
+        post.autor_empresa = _nome_empresa(post.autor)
+        for comentario in post.comentarios.all():
+            comentario.autor_foto = _foto_url(comentario.usuario)
+            comentario.autor_empresa = _nome_empresa(comentario.usuario)
 
     if request.GET.get('atualizar') == '1':
         return render(request, 'comunidade/feed.html#publicacoes_feed', {'postagens': postagens})
@@ -137,15 +182,14 @@ def comentar_publicacao(request, publicacao_id):
             publicacao=publicacao
         )
 
-    perfil = getattr(request.user, 'perfil_comunidade', None)
-    foto_url = perfil.foto.url if (perfil and perfil.foto) else ''
     nome_autor = request.user.get_full_name() or request.user.username
 
     return JsonResponse({
         'id': comentario.id,
         'autor': nome_autor,
+        'empresa': _nome_empresa(request.user),
         'inicial': nome_autor[:1].upper(),
-        'foto_url': foto_url,
+        'foto_url': _foto_url(request.user),
         'conteudo': comentario.conteudo,
         'data': comentario.data_comentario.strftime('%d/%m/%Y %H:%M'),
         'pode_excluir': True,
