@@ -930,6 +930,7 @@ def mensagem_anexo(request, pk):
     return resposta
 
 
+@require_POST
 @login_required(login_url='entrar')
 def excluir_documento(request, doc_id):
     empresa = request.user.empresas.first()
@@ -940,6 +941,7 @@ def excluir_documento(request, doc_id):
     return redirect('/perfil/?aba=documentos')
 
 
+@require_POST
 @login_required(login_url='entrar')
 def remover_funcionario(request, func_id):
     empresa = request.user.empresas.first()

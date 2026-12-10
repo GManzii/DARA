@@ -382,7 +382,10 @@
                                     <div class="doc-row-actions">
                                         <a href="{{ doc.arquivo.url }}" target="_blank" class="doc-link-abrir">Abrir</a>
                                         <a href="{{ doc.arquivo.url }}" download class="doc-link-baixar">Baixar</a>
-                                        <a href="{% url 'excluir_documento' doc.id %}" onclick="return confirm('Deseja realmente excluir este documento do repositório?');" class="doc-link-excluir">Excluir</a>
+                                        <form method="post" action="{% url 'excluir_documento' doc.id %}" class="form-acao-inline" onsubmit="return confirm('Deseja realmente excluir este documento do repositório?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="doc-link-excluir">Excluir</button>
+                                        </form>
                                     </div>
                                 </td>
                             </tr>
@@ -555,11 +558,11 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                    <a href="{% url 'remover_funcionario' func.id %}"
-                                       onclick="return confirm('Deseja realmente remover o acesso deste colaborador?');"
-                                       class="doc-link-excluir">
-                                        Remover acesso
-                                    </a>
+                                    <form method="post" action="{% url 'remover_funcionario' func.id %}" class="form-acao-inline"
+                                          onsubmit="return confirm('Deseja realmente remover o acesso deste colaborador?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="doc-link-excluir">Remover acesso</button>
+                                    </form>
                                 </td>
                             </tr>
                         {% endfor %}

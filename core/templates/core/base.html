@@ -101,7 +101,6 @@
         <!-- Menu do funcionário -->
         <ul class="drawer-links">
             <li><a href="{% url 'home' %}">Início</a></li>
-            <li><a href="{% url 'perfil' %}">Perfil</a></li>
             <li><a href="{% url 'pilares' %}">Pilares ESG</a></li>
             <li><a href="{% url 'conversas' %}">Conversas</a></li>
             {% if user.perfil_funcionario.acesso_comunidade %}
@@ -116,14 +115,15 @@
         <!-- Menu do gestor/demais usuários -->
         <ul class="drawer-links">
             <li><a href="{% url 'home' %}">Início</a></li>
-            <li><a href="{% url 'perfil' %}">Perfil</a></li>
             <li><a href="{% url 'pilares' %}">Pilares ESG</a></li>
-
             {% if user.is_authenticated %}
-                <li><a href="{% url 'conversas' %}">Conversas</a></li>
                 {% with empresa=user.empresas.first %}
+                    <li><a href="{% url 'conversas' %}">Conversas</a></li>
                     {% if empresa %}
                         <li><a href="{% url 'comunidade_feed' %}">Comunidade</a></li>
+                    {% endif %}
+                    {% if empresa %}
+                        <li><a href="{% url 'perfil' %}?aba=documentos">Documentos</a></li>
                     {% endif %}
                     {% if empresa and not empresa.questionario_respondido %}
                         <li><a href="{% url 'questionario_esg' %}">Questionário ESG</a></li>

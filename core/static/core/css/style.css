@@ -1736,6 +1736,18 @@ body.menu-aberto .drawer-backdrop { opacity: 1; pointer-events: auto; }
     font-size: 13px;
 }
 
+/* Excluir/remover são formulários (POST); o botão continua com cara de link. */
+.form-acao-inline { display: inline; margin: 0; }
+button.doc-link-excluir {
+    background: none;
+    border: 0;
+    padding: 0;
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
+}
+button.doc-link-excluir:hover { text-decoration: underline; }
+
 @media (max-width: 900px) {
     .docs-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
