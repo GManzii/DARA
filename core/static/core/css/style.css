@@ -2785,3 +2785,88 @@ a.badge-level { text-decoration: none; color: #ffffff; }
 /* Nome da empresa cabe ao lado do selo de nível, mesmo em celular */
 .card-company .company-info { min-width: 0; }
 .card-company .company-name { font-size: clamp(1.1rem, 4.5vw, 1.4rem); hyphens: auto; overflow-wrap: break-word; }
+
+/* Dados operacionais (aba Rentabilidade do perfil) */
+.dados-op-intro { color: #6b685f; font-size: 13.5px; margin: 0 0 18px; }
+.dados-op-erro { background: #fdecea; color: #b71c1c; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; }
+.dados-op-erro-campo { display: block; margin-top: 4px; color: #b71c1c; font-size: 12px; }
+.dados-op-principal { max-width: 420px; }
+.dados-op-grupo { margin-top: 22px; padding-top: 18px; border-top: 1px solid #ece6d6; }
+.dados-op-grupo h4 { margin: 0 0 4px; color: #33482b; font-size: 1rem; }
+.dados-op-ajuda { margin: 0 0 14px; font-size: 13px; color: #6b685f; }
+.dados-op-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px 18px; }
+.dados-op-dica { display: block; margin-top: 4px; font-size: 12px; color: #8a8678; line-height: 1.4; }
+.dados-op-mais { margin-top: 16px; border: 1px solid #ece6d6; border-radius: 12px; padding: 0 16px; background: #fcfaf5; }
+.dados-op-mais summary { cursor: pointer; padding: 13px 0; font-weight: 700; color: #33482b; font-size: 0.92rem; list-style: none; }
+.dados-op-mais summary::-webkit-details-marker { display: none; }
+.dados-op-mais summary::before { content: "+"; display: inline-block; width: 18px; color: var(--social); font-weight: 700; }
+.dados-op-mais[open] summary::before { content: "−"; }
+.dados-op-mais summary span { font-weight: 400; color: #8a8678; font-size: 0.85rem; }
+.dados-op-mais[open] { padding-bottom: 16px; }
+.dados-op-acoes { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+
+/* Campo em reais: "R$" dentro do campo e sem as setinhas */
+.campo-reais { position: relative; }
+.campo-reais::before { content: "R$"; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 0.9rem; font-weight: 600; color: #8a8678; pointer-events: none; }
+.doc-form-group .campo-reais input { padding-left: 42px; }
+.dados-op input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.dados-op input[type="number"]::-webkit-outer-spin-button,
+.dados-op input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Custos extras adicionados pela empresa */
+.custos-extras { margin-top: 18px; padding-top: 14px; border-top: 1px dashed #e5dfcc; }
+.custos-extras h5 { margin: 0 0 4px; color: #33482b; font-size: 0.92rem; }
+.custos-extras-lista { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.custos-extras-lista li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 14px; padding: 10px 14px; background: #fff; border: 1px solid #ece6d6; border-radius: 10px; }
+.custo-extra-nome { font-weight: 600; color: #33482b; min-width: 0; overflow-wrap: anywhere; }
+.custo-extra-nome small { display: block; font-weight: 400; color: #8a8678; font-size: 12px; }
+.custo-extra-valor { font-weight: 700; color: var(--social); white-space: nowrap; }
+.custo-extra-remover { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 600; color: #8a8678; text-decoration: underline; cursor: pointer; }
+.custo-extra-remover:hover { color: #b71c1c; }
+.custo-extra-novo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px 14px; align-items: end; }
+.custo-extra-novo[hidden], .custo-extra-abrir[hidden] { display: none; }
+.custo-extra-novo { padding: 14px; background: #fff; border: 1px solid #ece6d6; border-radius: 10px; }
+.custo-extra-botoes { display: flex; gap: 8px; grid-column: 1 / -1; }
+.dados-op-auto { margin: 16px 0 0; font-size: 12.5px; color: #8a8678; line-height: 1.5; }
+
+/* Gráfico de rentabilidade: período e projeção */
+.grafico-controles { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-top: 14px; }
+.grafico-periodos { display: flex; gap: 6px; flex-wrap: wrap; }
+.grafico-projecao { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #33482b; cursor: pointer; }
+.grafico-projecao input { width: 18px; height: 18px; accent-color: var(--musgo); }
+.grafico-nota { margin: 10px 0 0; font-size: 12.5px; color: #8a8678; line-height: 1.5; }
+[data-ano-historico][hidden] { display: none; }
+.grafico-exemplo { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: #fdf3ea; border: 1px solid #f1d6bf; color: #7a3d17; font-size: 13px; line-height: 1.5; }
+.grafico-exemplo button { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--social); text-decoration: underline; cursor: pointer; }
+
+/* Histórico por ano no celular: cada ano vira um bloco com os dois campos lado a lado */
+@media (max-width: 600px) {
+    .historico-wrap { overflow-x: visible; }
+    .historico-tabela thead { display: none; }
+    .historico-tabela, .historico-tabela tbody { display: block; width: 100%; }
+    .historico-tabela tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 10px;
+        padding: 12px 0;
+        border-bottom: 1px solid #ece4d3;
+    }
+    .historico-tabela tr[hidden] { display: none; }
+    .historico-tabela td { display: block; padding: 0; border: 0; min-width: 0; }
+    .historico-tabela td.historico-ano { display: flex; align-items: center; }
+    .historico-tabela td:last-child { display: flex; align-items: center; justify-content: flex-end; }
+    .historico-tabela td.historico-ano { order: 1; }
+    .historico-tabela td:last-child { order: 2; }
+    .historico-tabela td[data-rotulo] { order: 3; }
+    .historico-tabela td[data-rotulo]::before {
+        content: attr(data-rotulo);
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: #8a8374;
+        margin-bottom: 4px;
+    }
+    .historico-tabela td[data-rotulo] input { width: 100%; max-width: none !important; box-sizing: border-box; }
+}

@@ -519,6 +519,36 @@ class DadosFinanceirosEmpresa(models.Model):
         return f"Dados Financeiros - {self.empresa.nome_empresa}"
 
 
+class CustoExtra(models.Model):
+    """Custo mensal que a empresa adiciona além dos quatro fixos.
+
+    A categoria diz quais ações ESG reduzem esse custo no cálculo de rentabilidade.
+    """
+    CATEGORIA_CHOICES = [
+        ('insumos', 'Insumos e estoque'),
+        ('energia', 'Energia elétrica'),
+        ('agua', 'Água'),
+        ('embalagens', 'Embalagens, descartáveis e papel'),
+    ]
+
+    dados = models.ForeignKey(
+        DadosFinanceirosEmpresa,
+        on_delete=models.CASCADE,
+        related_name='custos_extras'
+    )
+    nome = models.CharField("Nome do custo", max_length=80)
+    categoria = models.CharField("Tipo", max_length=12, choices=CATEGORIA_CHOICES)
+    valor_mensal = models.DecimalField("Valor mensal (R$)", max_digits=12, decimal_places=2)
+
+    class Meta:
+        verbose_name = "Custo extra"
+        verbose_name_plural = "Custos extras"
+        ordering = ['id']
+
+    def __str__(self):
+        return f"{self.nome} ({self.get_categoria_display()})"
+
+
 class HistoricoRentabilidadeAnual(models.Model):
     empresa = models.ForeignKey(
         Empresa,

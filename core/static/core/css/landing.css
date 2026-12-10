@@ -937,3 +937,7 @@ a {
 }
 
 .pedro-chat-cta:hover { opacity: 0.9; }
+
+/* As animações de entrada deslocam elementos para os lados;
+   sem isto, no celular a página "arrasta" para a direita. */
+html, body { overflow-x: clip; }

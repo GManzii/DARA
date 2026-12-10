@@ -1,3 +1,4 @@
+import re
 import json
 import os
 from datetime import timedelta
@@ -30,8 +31,8 @@ from decimal import Decimal, InvalidOperation
 from .models import DadosFinanceirosEmpresa, HistoricoRentabilidadeAnual
 from . import esg
 from django.template.loader import render_to_string
-from .forms import DadosFinanceirosForm
-from .rentabilidade import calcular_rentabilidade_esg
+from .forms import DadosFinanceirosForm, CustoExtraForm
+from .rentabilidade import calcular_rentabilidade_esg, custos_por_relevancia
 
 from . import pedro
 
@@ -47,6 +48,16 @@ class LoginPersonalizadoView(LoginView):
         # Dono e funcionário vão para a mesma tela inicial
         return reverse('home')
 
+
+
+def _valor_em_reais(texto):
+    """Converte "R$ 250.000,00", "250000,00" ou "250000.00" em "250000.00"."""
+    texto = (texto or '').replace('R$', '').replace(' ', '').strip()
+    if ',' in texto:
+        texto = texto.replace('.', '').replace(',', '.')
+    elif re.fullmatch(r'\d{1,3}(\.\d{3})+', texto):
+        texto = texto.replace('.', '')
+    return texto
 
 def landing(request):
     return render(request, 'core/landing.html')
@@ -432,6 +443,7 @@ def perfil(request):
         if empresa else (None, False)
     )
     fin_form = DadosFinanceirosForm(instance=dados_fin_obj)
+    extra_form = CustoExtraForm(prefix='extra')
 
     if request.method == 'POST' and 'enviar_documento' in request.POST:
         doc_form = DocumentoForm(request.POST, request.FILES)
@@ -482,12 +494,27 @@ def perfil(request):
         else:
             aba_ativa = 'financeiro'
 
+    elif request.method == 'POST' and 'adicionar_custo_extra' in request.POST and empresa:
+        extra_form = CustoExtraForm(request.POST, prefix='extra')
+        if extra_form.is_valid():
+            custo = extra_form.save(commit=False)
+            custo.dados = dados_fin_obj
+            custo.save()
+            messages.success(request, f"Custo \"{custo.nome}\" adicionado ao cálculo.")
+            return redirect('/perfil/?aba=financeiro')
+        aba_ativa = 'financeiro'
+
+    elif request.method == 'POST' and 'remover_custo_extra' in request.POST and empresa:
+        dados_fin_obj.custos_extras.filter(pk=request.POST.get('remover_custo_extra')).delete()
+        messages.success(request, "Custo removido.")
+        return redirect('/perfil/?aba=financeiro')
+
     elif request.method == 'POST' and 'salvar_historico_anual' in request.POST and empresa:
         ano_atual_post = timezone.now().year
-        anos_validos = [ano_atual_post - i for i in range(5, -1, -1)]
+        anos_validos = [ano_atual_post - i for i in range(9, -1, -1)]
         for ano in anos_validos:
-            raw_sem = request.POST.get(f'sem_esg_{ano}', '').strip().replace(',', '.')
-            raw_com = request.POST.get(f'com_esg_{ano}', '').strip().replace(',', '.')
+            raw_sem = _valor_em_reais(request.POST.get(f'sem_esg_{ano}', ''))
+            raw_com = _valor_em_reais(request.POST.get(f'com_esg_{ano}', ''))
 
             if not raw_sem and not raw_com:
                 HistoricoRentabilidadeAnual.objects.filter(empresa=empresa, ano=ano).delete()
@@ -541,6 +568,7 @@ def perfil(request):
     equilibrio = esg.equilibrio_pilares(metas_por_pilar) if empresa else None
 
     rentabilidade = calcular_rentabilidade_esg(empresa)
+    custos_usados, custos_outros = custos_por_relevancia(empresa)
 
     context = {
         'usuario': request.user,
@@ -568,10 +596,17 @@ def perfil(request):
         'equilibrio': equilibrio,
         'total_comunidades': 0,
         'fin_form': fin_form,
+        'custos_usados': [
+            {'campo': fin_form[c['campo']], 'acoes': c['acoes']} for c in custos_usados
+        ],
+        'custos_outros': [fin_form[c['campo']] for c in custos_outros],
+        'extra_form': extra_form,
+        'custos_extras': dados_fin_obj.custos_extras.all() if dados_fin_obj else [],
         'rentabilidade': rentabilidade,
         'labels_anos': json.dumps(rentabilidade['labels_anos']),
         'valores_sem_esg': json.dumps(rentabilidade['valores_sem_esg']),
         'valores_com_esg': json.dumps(rentabilidade['valores_com_esg']),
+        'serie_grafico': json.dumps(rentabilidade['serie']),
     }
 
     return render(request, 'core/perfil.html', context)
@@ -589,6 +624,7 @@ def dados_rentabilidade_json(request):
         'faturamento_anual_base': rentabilidade['faturamento_anual_base'],
         'ganho_anual_esg': rentabilidade['ganho_anual_esg'],
         'economia_mensal_total': rentabilidade['economia_mensal_total'],
+        'serie': rentabilidade['serie'],
     })
 
 # ---------------------------------------------------------------------------

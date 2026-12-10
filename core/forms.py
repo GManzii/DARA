@@ -3,7 +3,7 @@ from .models import Empresa, MensagemContato
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import AuthenticationForm
 from .models import Empresa, Funcionario, Documento,  MensagemContato, PerfilUsuario 
-from .models import DadosFinanceirosEmpresa
+from .models import DadosFinanceirosEmpresa, CustoExtra
 
 
 def validar_email_cadastro(email):
@@ -303,15 +303,35 @@ class DadosFinanceirosForm(forms.ModelForm):
             'custo_mensal_energia',
             'custo_mensal_agua',
             'custo_mensal_embalagens',
-            'receita_extra_esg_mensal',
-            'taxa_crescimento_anual',
         ]
-        widgets = {
-            'faturamento_mensal': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 25000.00'}),
-            'custo_mensal_insumos': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 8500.00'}),
-            'custo_mensal_energia': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 1400.00'}),
-            'custo_mensal_agua': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 450.00'}),
-            'custo_mensal_embalagens': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 900.00'}),
-            'receita_extra_esg_mensal': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': 'Ex: 350.00'}),
-            'taxa_crescimento_anual': forms.NumberInput(attrs={'step': '0.1', 'min': '0', 'max': '100'}),
+        labels = {
+            'faturamento_mensal': 'Faturamento médio por mês',
+            'custo_mensal_insumos': 'Insumos e estoque',
+            'custo_mensal_energia': 'Energia elétrica',
+            'custo_mensal_agua': 'Água',
+            'custo_mensal_embalagens': 'Embalagens, descartáveis e papel',
         }
+        widgets = {
+            'faturamento_mensal': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': '25000,00', 'inputmode': 'decimal'}),
+            'custo_mensal_insumos': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': '8500,00', 'inputmode': 'decimal'}),
+            'custo_mensal_energia': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': '1400,00', 'inputmode': 'decimal'}),
+            'custo_mensal_agua': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': '450,00', 'inputmode': 'decimal'}),
+            'custo_mensal_embalagens': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'placeholder': '900,00', 'inputmode': 'decimal'}),
+        }
+
+
+class CustoExtraForm(forms.ModelForm):
+    class Meta:
+        model = CustoExtra
+        fields = ['nome', 'categoria', 'valor_mensal']
+        labels = {'nome': 'Nome', 'categoria': 'Tipo', 'valor_mensal': 'Valor por mês'}
+        widgets = {
+            'nome': forms.TextInput(attrs={'placeholder': 'Ex.: Gás de cozinha', 'maxlength': 80}),
+            'valor_mensal': forms.NumberInput(attrs={'step': '0.01', 'min': '0.01', 'placeholder': '800,00', 'inputmode': 'decimal'}),
+        }
+
+    def clean_valor_mensal(self):
+        valor = self.cleaned_data['valor_mensal']
+        if valor is None or valor <= 0:
+            raise forms.ValidationError('Informe um valor maior que zero.')
+        return valor

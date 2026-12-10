@@ -161,18 +161,40 @@
     <section class="card card-chart">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
             <div>
-                <span class="eyebrow">Últimos 6 anos</span>
+                <span class="eyebrow" id="grafico-periodo-titulo">Últimos 6 anos + projeção</span>
                 <h3>Rentabilidade com aplicação de ESG</h3>
             </div>
             <button type="button" class="btn-dara-outline" onclick="alternarPainel('financeiro')">
                 {% if rentabilidade.tem_dados_reais %}Editar dados financeiros{% else %}+ Informar dados reais{% endif %}
             </button>
         </div>
-        <div class="rentabilidade-wrapper" style="padding: 16px; background-color: #f8f5ec; border-radius: 14px; border: 1px solid #e7e0ce; margin-top: 16px;">
+
+        {% if rentabilidade.exemplo %}
+        <div class="grafico-exemplo">
+            <strong>Exemplo ilustrativo.</strong> Estes números não são da sua empresa.
+            <button type="button" onclick="alternarPainel('financeiro')">Informe seu faturamento</button> para ver o seu resultado.
+        </div>
+        {% endif %}
+        <div class="grafico-controles" role="group" aria-label="Período do gráfico">
+            <div class="grafico-periodos">
+                <button type="button" class="doc-chip" data-periodo="3">3 anos</button>
+                <button type="button" class="doc-chip ativo" data-periodo="6">6 anos</button>
+                <button type="button" class="doc-chip" data-periodo="10">Todos</button>
+            </div>
+            <label class="grafico-projecao">
+                <input type="checkbox" id="grafico-projecao" checked>
+                Projeção dos próximos 6 anos
+            </label>
+        </div>
+
+        <div class="rentabilidade-wrapper" style="padding: 16px; background-color: #f8f5ec; border-radius: 14px; border: 1px solid #e7e0ce; margin-top: 12px;">
             <div style="position: relative; height: 250px; width: 100%;">
                 <canvas id="graficoRentabilidadeProfissional"></canvas>
             </div>
         </div>
+        <p class="grafico-nota" id="grafico-nota">
+            Linha tracejada depois de {{ rentabilidade.serie.anos|slice:"9:10"|first }}: projeção com crescimento de {{ rentabilidade.taxa_crescimento|floatformat:1 }}% ao ano{% if rentabilidade.crescimento_do_historico %} (calculado pelo seu histórico){% endif %}, mantendo as ações ESG que você já pratica.
+        </p>
     </section>
 
 </div>
@@ -575,17 +597,17 @@
     <div class="docs-kpi-grid">
         <div class="doc-kpi-card">
             <span class="doc-kpi-label">Faturamento Anual Base</span>
-            <div class="doc-kpi-value" style="font-size: 20px;">R$ {{ rentabilidade.faturamento_anual_base|floatformat:2 }}</div>
+            <div class="doc-kpi-value" style="font-size: 20px;">R$ {{ rentabilidade.faturamento_anual_base|floatformat:"2g" }}</div>
             <span class="doc-kpi-sub">Projeção operacional sem ESG</span>
         </div>
         <div class="doc-kpi-card">
             <span class="doc-kpi-label">Economia + Ganho ESG / Mês</span>
-            <div class="doc-kpi-value" style="font-size: 20px; color: #c45b2a;">+ R$ {{ rentabilidade.economia_mensal_total|floatformat:2 }}</div>
+            <div class="doc-kpi-value" style="font-size: 20px; color: #c45b2a;">+ R$ {{ rentabilidade.economia_mensal_total|floatformat:"2g" }}</div>
             <span class="doc-kpi-sub">Retorno mensal das metas ativas</span>
         </div>
         <div class="doc-kpi-card">
             <span class="doc-kpi-label">Impacto ESG / Ano</span>
-            <div class="doc-kpi-value" style="font-size: 20px; color: #2d3b25;">+ R$ {{ rentabilidade.ganho_anual_esg|floatformat:2 }}</div>
+            <div class="doc-kpi-value" style="font-size: 20px; color: #2d3b25;">+ R$ {{ rentabilidade.ganho_anual_esg|floatformat:"2g" }}</div>
             <span class="doc-kpi-sub">Ganho acumulado em 12 meses</span>
         </div>
         <div class="doc-kpi-card">
@@ -596,67 +618,138 @@
     </div>
 
     <!-- Card 1: Dados Operacionais Mensais -->
-    <section class="card" style="margin-bottom: 20px;">
+    <section class="card dados-op" style="margin-bottom: 20px;">
         <h3 style="color: #33482b; margin: 0 0 6px;">1. Dados Operacionais Mensais</h3>
-        <p style="color: #6b685f; font-size: 13.5px; margin: 0 0 18px;">
-            Preencha os valores médios mensais da empresa. O sistema aplica os percentuais de economia conforme cada prática ESG marcada na aba Pilares.
-        </p>
+        <p class="dados-op-intro">Use valores médios de um mês normal. Só o faturamento é necessário para começar.</p>
 
-        {% if fin_form.errors %}
-            <div style="background: #fdecea; color: #b71c1c; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 13px;">
-                {{ fin_form.errors }}
-            </div>
+        {% if fin_form.non_field_errors %}
+            <div class="dados-op-erro">{{ fin_form.non_field_errors }}</div>
         {% endif %}
 
         <form method="POST" action="/perfil/?aba=financeiro">
             {% csrf_token %}
             <input type="hidden" name="salvar_dados_financeiros" value="1">
 
-            <div class="doc-form-row-2">
-                <div class="doc-form-group">
-                    <label for="{{ fin_form.faturamento_mensal.id_for_label }}">{{ fin_form.faturamento_mensal.label }}</label>
-                    {{ fin_form.faturamento_mensal }}
-                </div>
-                <div class="doc-form-group">
-                    <label for="{{ fin_form.custo_mensal_insumos.id_for_label }}">{{ fin_form.custo_mensal_insumos.label }}</label>
-                    {{ fin_form.custo_mensal_insumos }}
-                </div>
-                <div class="doc-form-group">
-                    <label for="{{ fin_form.custo_mensal_energia.id_for_label }}">{{ fin_form.custo_mensal_energia.label }}</label>
-                    {{ fin_form.custo_mensal_energia }}
-                </div>
+            <div class="doc-form-group dados-op-principal">
+                <label for="{{ fin_form.faturamento_mensal.id_for_label }}">{{ fin_form.faturamento_mensal.label }}</label>
+                <div class="campo-reais">{{ fin_form.faturamento_mensal }}</div>
+                {% for erro in fin_form.faturamento_mensal.errors %}<small class="dados-op-erro-campo">{{ erro }}</small>{% endfor %}
             </div>
 
-            <div class="doc-form-row-2" style="margin-top: 12px;">
-                <div class="doc-form-group">
-                    <label for="{{ fin_form.custo_mensal_agua.id_for_label }}">{{ fin_form.custo_mensal_agua.label }}</label>
-                    {{ fin_form.custo_mensal_agua }}
-                </div>
-                <div class="doc-form-group">
-                    <label for="{{ fin_form.custo_mensal_embalagens.id_for_label }}">{{ fin_form.custo_mensal_embalagens.label }}</label>
-                    {{ fin_form.custo_mensal_embalagens }}
-                </div>
-                <div class="doc-form-group">
-                    <label for="{{ fin_form.receita_extra_esg_mensal.id_for_label }}">{{ fin_form.receita_extra_esg_mensal.label }}</label>
-                    {{ fin_form.receita_extra_esg_mensal }}
-                </div>
-            </div>
-
-            <div class="doc-form-row-2" style="margin-top: 12px;">
-                <div class="doc-form-group">
-                    <label for="{{ fin_form.taxa_crescimento_anual.id_for_label }}">{{ fin_form.taxa_crescimento_anual.label }}</label>
-                    {{ fin_form.taxa_crescimento_anual }}
+            {% if custos_usados %}
+            <div class="dados-op-grupo">
+                <h4>Custos mensais</h4>
+                <p class="dados-op-ajuda">Só aparecem os custos que as ações marcadas na aba Pilares ajudam a reduzir.</p>
+                <div class="dados-op-grade">
+                    {% for item in custos_usados %}
+                    <div class="doc-form-group">
+                        <label for="{{ item.campo.id_for_label }}">{{ item.campo.label }}</label>
+                        <div class="campo-reais">{{ item.campo }}</div>
+                        <small class="dados-op-dica">Reduzido por: {{ item.acoes|join:", " }}</small>
+                        {% for erro in item.campo.errors %}<small class="dados-op-erro-campo">{{ erro }}</small>{% endfor %}
+                    </div>
+                    {% endfor %}
                 </div>
             </div>
+            {% endif %}
 
-            <div style="display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap;">
-                <button type="submit" class="btn-dara-primary">Salvar Dados Operacionais</button>
-                <button type="button" class="btn-dara-outline" onclick="alternarPainel('resumo')">Ver Gráfico Atualizado</button>
+            <details class="dados-op-mais"{% if extra_form.errors or custos_extras %} open{% endif %}>
+                <summary>Outros custos <span>(opcional)</span></summary>
+
+                {% if custos_outros %}
+                <div class="dados-op-grade">
+                    {% for campo in custos_outros %}
+                    <div class="doc-form-group">
+                        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                        <div class="campo-reais">{{ campo }}</div>
+                        <small class="dados-op-dica">Ainda não entra no cálculo: marque uma ação ligada a este custo na aba Pilares.</small>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="custos-extras">
+                    <h5>Seus custos</h5>
+                    <p class="dados-op-ajuda">Adicione outro gasto e escolha o tipo: ele será reduzido pelas mesmas ações daquele tipo.</p>
+
+                    {% if custos_extras %}
+                    <ul class="custos-extras-lista">
+                        {% for custo in custos_extras %}
+                        <li>
+                            <span class="custo-extra-nome">{{ custo.nome }}<small>{{ custo.get_categoria_display }}</small></span>
+                            <span class="custo-extra-valor">R$ {{ custo.valor_mensal|floatformat:"2g" }}</span>
+                            <button type="submit" form="form-remover-custo" name="remover_custo_extra" value="{{ custo.pk }}" class="custo-extra-remover" aria-label="Remover {{ custo.nome }}" onclick="return confirm('Remover o custo {{ custo.nome|escapejs }}?')">Remover</button>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+
+                    <button type="button" class="btn-dara-outline custo-extra-abrir" id="custo-extra-abrir"{% if extra_form.errors %} hidden{% endif %}>+ Adicionar custo</button>
+
+                    <div class="custo-extra-novo" id="custo-extra-novo"{% if not extra_form.errors %} hidden{% endif %}>
+                        <div class="doc-form-group">
+                            <label for="{{ extra_form.nome.id_for_label }}">{{ extra_form.nome.label }}</label>
+                            <input type="text" name="{{ extra_form.nome.html_name }}" id="{{ extra_form.nome.id_for_label }}" value="{{ extra_form.nome.value|default:'' }}" placeholder="Ex.: Gás de cozinha" maxlength="80" form="form-custo-extra">
+                            {% for erro in extra_form.nome.errors %}<small class="dados-op-erro-campo">{{ erro }}</small>{% endfor %}
+                        </div>
+                        <div class="doc-form-group">
+                            <label for="{{ extra_form.categoria.id_for_label }}">{{ extra_form.categoria.label }}</label>
+                            <select name="{{ extra_form.categoria.html_name }}" id="{{ extra_form.categoria.id_for_label }}" form="form-custo-extra">
+                                {% for valor, rotulo in extra_form.fields.categoria.choices %}
+                                <option value="{{ valor }}"{% if extra_form.categoria.value == valor %} selected{% endif %}>{% if valor %}{{ rotulo }}{% else %}Escolha…{% endif %}</option>
+                                {% endfor %}
+                            </select>
+                            {% for erro in extra_form.categoria.errors %}<small class="dados-op-erro-campo">{{ erro }}</small>{% endfor %}
+                        </div>
+                        <div class="doc-form-group">
+                            <label for="{{ extra_form.valor_mensal.id_for_label }}">{{ extra_form.valor_mensal.label }}</label>
+                            <div class="campo-reais"><input type="number" name="{{ extra_form.valor_mensal.html_name }}" id="{{ extra_form.valor_mensal.id_for_label }}" value="{{ extra_form.valor_mensal.value|default:'' }}" step="0.01" min="0.01" placeholder="800,00" inputmode="decimal" form="form-custo-extra"></div>
+                            {% for erro in extra_form.valor_mensal.errors %}<small class="dados-op-erro-campo">{{ erro }}</small>{% endfor %}
+                        </div>
+                        <div class="custo-extra-botoes">
+                            <button type="submit" form="form-custo-extra" name="adicionar_custo_extra" value="1" class="btn-dara-primary">Salvar custo</button>
+                            <button type="button" class="btn-dara-outline" id="custo-extra-cancelar">Cancelar</button>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <p class="dados-op-auto">
+                O ganho extra com ESG e o crescimento anual sem ESG ({{ rentabilidade.taxa_crescimento|floatformat:1 }}% ao ano{% if rentabilidade.crescimento_do_historico %}, calculado pelo seu histórico{% else %}, média padrão até você informar o histórico abaixo{% endif %}) são calculados automaticamente.
+            </p>
+
+            <div class="dados-op-acoes">
+                <button type="submit" class="btn-dara-primary">Salvar dados</button>
+                <button type="button" class="btn-dara-outline" onclick="alternarPainel('resumo')">Ver gráfico atualizado</button>
             </div>
         </form>
+
+        <!-- Formulários dos custos extras (os campos ficam no bloco "Outros custos" via atributo form) -->
+        <form id="form-custo-extra" method="POST" action="/perfil/?aba=financeiro">{% csrf_token %}</form>
+        <form id="form-remover-custo" method="POST" action="/perfil/?aba=financeiro">{% csrf_token %}</form>
+        <script>
+        (function () {
+            var abrir = document.getElementById('custo-extra-abrir');
+            var novo = document.getElementById('custo-extra-novo');
+            var cancelar = document.getElementById('custo-extra-cancelar');
+            if (!abrir || !novo) return;
+            abrir.addEventListener('click', function () {
+                abrir.hidden = true;
+                novo.hidden = false;
+                document.getElementById('id_extra-nome').focus();
+            });
+            cancelar.addEventListener('click', function () {
+                novo.querySelectorAll('input, select').forEach(function (campo) { campo.value = ''; });
+                novo.querySelectorAll('.dados-op-erro-campo').forEach(function (erro) { erro.remove(); });
+                novo.hidden = true;
+                abrir.hidden = false;
+                abrir.focus();
+            });
+        })();
+        </script>
     </section>
 
-    <!-- Card 2: Histórico Anual Real (Últimos 6 anos) -->
+    <!-- Card 2: Histórico Anual Real (acompanha o período do gráfico) -->
     <section class="card" style="margin-bottom: 20px;">
         <h3 style="color: #33482b; margin: 0 0 6px;">2. Histórico Real por Ano (Opcional)</h3>
         <p style="color: #6b685f; font-size: 13.5px; margin: 0 0 16px;">
@@ -667,8 +760,8 @@
             {% csrf_token %}
             <input type="hidden" name="salvar_historico_anual" value="1">
 
-            <div class="docs-table-wrap">
-                <table class="docs-table">
+            <div class="docs-table-wrap historico-wrap">
+                <table class="docs-table historico-tabela">
                     <thead>
                         <tr>
                             <th>Ano</th>
@@ -679,13 +772,13 @@
                     </thead>
                     <tbody>
                         {% for item in rentabilidade.linhas_historico %}
-                        <tr>
-                            <td><strong>{{ item.ano }}</strong></td>
-                            <td>
-                                <input type="number" step="0.01" min="0" name="sem_esg_{{ item.ano }}" value="{{ item.sem_esg }}" placeholder="Automático" style="max-width: 190px; padding: 7px 10px; border-radius: 8px; border: 1px solid #d8d0be;">
+                        <tr data-ano-historico="{{ item.ano }}">
+                            <td class="historico-ano"><strong>{{ item.ano }}</strong></td>
+                            <td data-rotulo="Sem ESG (R$)">
+                                <input type="text" inputmode="numeric" class="campo-dinheiro" name="sem_esg_{{ item.ano }}" value="{% if item.sem_esg %}{{ item.sem_esg|floatformat:"2g" }}{% endif %}" placeholder="Automático" autocomplete="off" style="max-width: 190px; padding: 7px 10px; border-radius: 8px; border: 1px solid #d8d0be;">
                             </td>
-                            <td>
-                                <input type="number" step="0.01" min="0" name="com_esg_{{ item.ano }}" value="{{ item.com_esg }}" placeholder="Automático" style="max-width: 190px; padding: 7px 10px; border-radius: 8px; border: 1px solid #d8d0be;">
+                            <td data-rotulo="Com ESG (R$)">
+                                <input type="text" inputmode="numeric" class="campo-dinheiro" name="com_esg_{{ item.ano }}" value="{% if item.com_esg %}{{ item.com_esg|floatformat:"2g" }}{% endif %}" placeholder="Automático" autocomplete="off" style="max-width: 190px; padding: 7px 10px; border-radius: 8px; border: 1px solid #d8d0be;">
                             </td>
                             <td>
                                 {% if item.origem == 'Informado' %}
@@ -725,8 +818,8 @@
                     <tr>
                         <td><strong>{{ g.titulo }}</strong></td>
                         <td>{{ g.categoria }}</td>
-                        <td>+ R$ {{ g.valor_mensal|floatformat:2 }}</td>
-                        <td style="color: #2d3b25; font-weight: 700;">+ R$ {{ g.valor_anual|floatformat:2 }}</td>
+                        <td>+ R$ {{ g.valor_mensal|floatformat:"2g" }}</td>
+                        <td style="color: #2d3b25; font-weight: 700;">+ R$ {{ g.valor_anual|floatformat:"2g" }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -804,23 +897,104 @@
     });
 </script>
 
+<!-- Máscara de dinheiro (R$ 250.000,00) para campos de texto com a classe campo-dinheiro -->
+<script>
+(function () {
+    function formatar(campo) {
+        var digitos = campo.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+        if (!digitos) { campo.value = ''; return; }
+        var numero = parseInt(digitos, 10) / 100;
+        campo.value = numero.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    document.querySelectorAll('.campo-dinheiro').forEach(function (campo) {
+        campo.addEventListener('input', function () {
+            formatar(campo);
+            campo.setSelectionRange(campo.value.length, campo.value.length);
+        });
+    });
+})();
+</script>
+
 <!-- Importação da biblioteca Chart.js -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <!-- Script para desenhar e atualizar o gráfico de Rentabilidade -->
 <script>
 let graficoRentabilidadeInstancia = null;
+let serieRentabilidade = {{ serie_grafico|safe }};
+let periodoGrafico = parseInt(localStorage.getItem('dara-periodo-grafico') || '6', 10);
+let mostrarProjecao = localStorage.getItem('dara-projecao-grafico') !== 'nao';
+let indiceAtualNoGrafico = -1;
+
+// Um ponto é projeção quando vem depois do ano atual no recorte exibido
+function ehProjecao(indice) {
+    return indiceAtualNoGrafico >= 0 && indice > indiceAtualNoGrafico;
+}
+
+function aplicarPeriodoGrafico() {
+    if (!graficoRentabilidadeInstancia || !serieRentabilidade) return;
+    const atual = serieRentabilidade.indice_atual;
+    const inicio = Math.max(0, atual - periodoGrafico + 1);
+    const fim = mostrarProjecao ? serieRentabilidade.anos.length : atual + 1;
+    indiceAtualNoGrafico = mostrarProjecao ? atual - inicio : -1;
+
+    const grafico = graficoRentabilidadeInstancia;
+    grafico.data.labels = serieRentabilidade.anos.slice(inicio, fim);
+    grafico.data.datasets[0].data = serieRentabilidade.com_esg.slice(inicio, fim);
+    grafico.data.datasets[1].data = serieRentabilidade.sem_esg.slice(inicio, fim);
+    grafico.data.datasets[0].pointBackgroundColor = grafico.data.labels.map(function (_, i) {
+        return ehProjecao(i) ? '#ffffff' : '#c45b2a';
+    });
+    grafico.data.datasets[0].pointBorderColor = grafico.data.labels.map(function (_, i) {
+        return ehProjecao(i) ? '#c45b2a' : '#ffffff';
+    });
+    grafico.update();
+
+    const nomes = { 3: 'Últimos 3 anos', 6: 'Últimos 6 anos', 10: 'Últimos 10 anos' };
+    const titulo = document.getElementById('grafico-periodo-titulo');
+    if (titulo) titulo.textContent = nomes[periodoGrafico] + (mostrarProjecao ? ' + projeção' : '');
+    const nota = document.getElementById('grafico-nota');
+    if (nota) nota.hidden = !mostrarProjecao;
+
+    document.querySelectorAll('.grafico-periodos .doc-chip').forEach(function (botao) {
+        botao.classList.toggle('ativo', parseInt(botao.dataset.periodo, 10) === periodoGrafico);
+    });
+
+    // A tabela do histórico mostra os mesmos anos passados do gráfico
+    const primeiroAno = parseInt(serieRentabilidade.anos[inicio], 10);
+    document.querySelectorAll('[data-ano-historico]').forEach(function (linha) {
+        linha.hidden = parseInt(linha.dataset.anoHistorico, 10) < primeiroAno;
+    });
+}
+
+function configurarPeriodoGrafico() {
+    document.querySelectorAll('.grafico-periodos .doc-chip').forEach(function (botao) {
+        botao.addEventListener('click', function () {
+            periodoGrafico = parseInt(botao.dataset.periodo, 10);
+            localStorage.setItem('dara-periodo-grafico', String(periodoGrafico));
+            aplicarPeriodoGrafico();
+        });
+    });
+    const projecao = document.getElementById('grafico-projecao');
+    if (projecao) {
+        projecao.checked = mostrarProjecao;
+        projecao.addEventListener('change', function () {
+            mostrarProjecao = projecao.checked;
+            localStorage.setItem('dara-projecao-grafico', mostrarProjecao ? 'sim' : 'nao');
+            aplicarPeriodoGrafico();
+        });
+    }
+    aplicarPeriodoGrafico();
+}
 
 function recarregarGraficoRentabilidade() {
     if (!graficoRentabilidadeInstancia) return;
     fetch("{% url 'dados_rentabilidade_json' %}")
         .then(resp => resp.ok ? resp.json() : null)
         .then(dados => {
-            if (!dados) return;
-            graficoRentabilidadeInstancia.data.labels = dados.labels_anos;
-            graficoRentabilidadeInstancia.data.datasets[0].data = dados.valores_com_esg;
-            graficoRentabilidadeInstancia.data.datasets[1].data = dados.valores_sem_esg;
-            graficoRentabilidadeInstancia.update();
+            if (!dados || !dados.serie) return;
+            serieRentabilidade = dados.serie;
+            aplicarPeriodoGrafico();
         })
         .catch(() => {});
 }
@@ -838,11 +1012,15 @@ document.addEventListener("DOMContentLoaded", function () {
     graficoRentabilidadeInstancia = new Chart(ctx, {
         type: 'line',
         data: {
-            labels: {{ labels_anos|safe }},
+            labels: [],
             datasets: [
                 {
-                    label: 'Com aplicação ESG (DaRa)',
-                    data: {{ valores_com_esg|safe }}, 
+                    label: 'Com aplicação ESG',
+                    data: [],
+                    segment: {
+                        borderDash: function (ctx) { return ehProjecao(ctx.p1DataIndex) ? [6, 6] : undefined; },
+                        borderColor: function (ctx) { return ehProjecao(ctx.p1DataIndex) ? 'rgba(45, 59, 37, 0.55)' : undefined; }
+                    },
                     borderColor: '#2d3b25', 
                     backgroundColor: gradientESG,
                     borderWidth: 3,
@@ -856,7 +1034,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 },
                 {
                     label: 'Sem ESG (Estimativa)',
-                    data: {{ valores_sem_esg|safe }},
+                    data: [],
                     borderColor: '#a09d93', 
                     borderWidth: 2,
                     borderDash: [5, 5], 
@@ -894,7 +1072,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     displayColors: true,
                     callbacks: {
                         label: function(context) {
-                            return context.dataset.label + ': R$ ' + context.parsed.y + ' mil';
+                            var valor = context.parsed.y.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+                            var texto = context.dataset.label + ': R$ ' + valor + ' mil';
+                            return ehProjecao(context.dataIndex) ? texto + ' (projeção)' : texto;
                         }
                     }
                 }
@@ -911,7 +1091,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         color: '#6e6b62',
                         font: { size: 11 },
                         callback: function(value) {
-                            return 'R$ ' + value + 'k';
+                            return 'R$ ' + value.toLocaleString('pt-BR') + ' mil';
                         }
                     }
                 },
@@ -928,6 +1108,8 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
     });
+
+    configurarPeriodoGrafico();
 });
 </script>
 {% endblock %}

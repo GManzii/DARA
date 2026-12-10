@@ -15,15 +15,15 @@
     <div class="fin-resumo-grid">
         <div class="fin-resumo-card">
             <span class="fin-resumo-label">Faturamento anual base</span>
-            <strong class="fin-resumo-valor">R$ {{ rentabilidade.faturamento_anual_base|floatformat:2 }}</strong>
+            <strong class="fin-resumo-valor">R$ {{ rentabilidade.faturamento_anual_base|floatformat:"2g" }}</strong>
         </div>
         <div class="fin-resumo-card">
             <span class="fin-resumo-label">Economia + ganho ESG / mês</span>
-            <strong class="fin-resumo-valor fin-resumo-valor--terracota">+ R$ {{ rentabilidade.economia_mensal_total|floatformat:2 }}</strong>
+            <strong class="fin-resumo-valor fin-resumo-valor--terracota">+ R$ {{ rentabilidade.economia_mensal_total|floatformat:"2g" }}</strong>
         </div>
         <div class="fin-resumo-card fin-resumo-card--destaque">
             <span class="fin-resumo-label">Impacto ESG projetado / ano</span>
-            <strong class="fin-resumo-valor">+ R$ {{ rentabilidade.ganho_anual_esg|floatformat:2 }}</strong>
+            <strong class="fin-resumo-valor">+ R$ {{ rentabilidade.ganho_anual_esg|floatformat:"2g" }}</strong>
         </div>
     </div>
 
@@ -95,7 +95,7 @@
                     {% for g in rentabilidade.detalhamento_ganhos %}
                     <li class="fin-item-ganho">
                         <span>{{ g.titulo }}</span>
-                        <strong>+ R$ {{ g.valor_anual|floatformat:2 }}/ano</strong>
+                        <strong>+ R$ {{ g.valor_anual|floatformat:"2g" }}/ano</strong>
                     </li>
                     {% endfor %}
                 </ul>
